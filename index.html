@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>電路繪圖</title>
+<meta name="claude:search" content="電路圖繪圖軟體：左側元件庫有 MOS、BJT、電阻電容電感、電源、運算放大器與方塊，拖到點格畫布後從端點拉導線連接，可加文字、虛線方框和箭頭，匯出 PNG、SVG 或 SPICE 網表。介面類似 Multisim、LTspice、Analog Canvas，有選單、工具列、屬性面板與多個分頁，可離線使用並安裝成 App。">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="電路繪圖">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- 上方選單列 -->
+<header class="menubar">
+  <div class="brand"><img src="icons/icon.svg" alt=""><b>電路繪圖</b></div>
+  <nav id="menus" class="menus"></nav>
+  <span class="grow"></span>
+  <span id="docName" class="docname">未命名</span>
+</header>
+
+<!-- 工具列 -->
+<div id="toolbar" class="toolbar"></div>
+
+<div class="main">
+  <!-- 左：元件庫 -->
+  <aside class="library" aria-label="元件庫">
+    <div class="phead"><input id="libSearch" type="search" placeholder="搜尋元件" autocomplete="off"><button id="libClose" class="pclose" aria-label="關閉元件庫">×</button></div>
+    <div id="libList" class="liblist"></div>
+  </aside>
+
+  <!-- 中：分頁＋畫布 -->
+  <section class="center">
+    <div id="tabs" class="tabs"></div>
+    <div class="stage">
+      <svg id="canvas" data-tool="select" aria-label="電路畫布">
+        <defs>
+          <pattern id="pg" x="-5" y="-5" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r=".7" fill="#cfd4dc"/></pattern>
+          <pattern id="pg2" x="-5" y="-5" width="50" height="50" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.15" fill="#aeb5c0"/></pattern>
+        </defs>
+        <g id="world">
+          <rect id="grid" fill="url(#pg)" pointer-events="none"/>
+          <rect id="grid2" fill="url(#pg2)" pointer-events="none"/>
+          <g id="content" pointer-events="none"></g>
+          <g id="overlay"></g>
+        </g>
+      </svg>
+      <!-- 小地圖：整張圖的縮圖，藍框是目前看到的範圍，可以點或拖 -->
+      <div id="minimap" class="minimap" hidden>
+        <svg id="mm" preserveAspectRatio="xMidYMid meet"><use href="#content"/><rect id="mmView" fill="#2563eb" fill-opacity=".08" stroke="#2563eb"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右：屬性面板 -->
+  <aside class="inspector" aria-label="屬性">
+    <div class="phead"><b>屬性</b><button id="inspClose" class="pclose" aria-label="關閉屬性面板">×</button></div>
+    <div id="inspBody" class="inspbody"></div>
+  </aside>
+</div>
+
+<!-- 下方狀態列 -->
+<footer class="statusbar">
+  <span id="stHint" class="hint"></span>
+  <span class="grow"></span>
+  <span id="stSel"></span>
+  <span id="stXY" class="xy"></span>
+  <button id="stSnap" class="stb">對齊</button>
+  <button id="stGrid" class="stb">格點</button>
+  <button id="stZoom" class="stb" title="實際大小">100%</button>
+</footer>
+
+<div id="menuPop" class="menupop" hidden></div>
+<div id="dialog" class="dialog-back" hidden></div>
+<div id="toast" class="toast" role="status"></div>
+<svg id="probe" aria-hidden="true"></svg>
+
+<!-- 程式（順序不能換） -->
+<script src="js/components.js"></script>
+<script src="js/components-more.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/state.js"></script>
+<script src="js/render.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/export.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,814 @@
+{
+ "app": "circuit-studio",
+ "version": 2,
+ "nid": 52,
+ "style": {
+  "lineWidth": 2,
+  "labelSize": 16,
+  "font": "sans",
+  "dot": 3.6,
+  "labelBold": true,
+  "nameItalic": true,
+  "railDots": false,
+  "subUpright": true,
+  "symbols": "razavi"
+ },
+ "sheets": [
+  {
+   "id": "s1",
+   "name": "電路 1",
+   "items": [
+    {
+     "id": "o4",
+     "type": "text",
+     "x": 610,
+     "y": 6,
+     "text": "v_{dd}",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "#111111",
+     "anchor": "start"
+    },
+    {
+     "id": "o5",
+     "type": "text",
+     "x": 610,
+     "y": 406,
+     "text": "v_{ss}",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "#111111",
+     "anchor": "start"
+    },
+    {
+     "id": "o6",
+     "type": "comp",
+     "kind": "pmos",
+     "x": 300,
+     "y": 40,
+     "rot": 0,
+     "flip": false,
+     "color": "#111111",
+     "name": "M_{ptail}",
+     "value": "",
+     "showName": true,
+     "showValue": true,
+     "nameOff": null,
+     "valueOff": null
+    },
+    {
+     "id": "o9",
+     "type": "text",
+     "x": 196,
+     "y": 45,
+     "text": "v_{bp}",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "#111111",
+     "anchor": "start"
+    },
+    {
+     "id": "o12",
+     "type": "comp",
+     "kind": "pmos",
+     "x": 190,
+     "y": 140,
+     "rot": 0,
+     "flip": false,
+     "color": "#111111",
+     "name": "M_{pin1}",
+     "value": "",
+     "showName": true,
+     "showValue": true,
+     "nameOff": {
+      "x": 14,
+      "y": 44,
+      "a": "start"
+     },
+     "valueOff": null
+    },
+    {
+     "id": "o13",
+     "type": "comp",
+     "kind": "pmos",
+     "x": 430,
+     "y": 140,
+     "rot": 0,
+     "flip": true,
+     "color": "#111111",
+     "name": "M_{pin2}",
+     "value": "",
+     "showName": true,
+     "showValue": true,
+     "nameOff": {
+      "x": -14,
+      "y": 44,
+      "a": "end"
+     },
+     "valueOff": null
+    },
+    {
+     "id": "o14",
+     "type": "comp",
+     "kind": "term",
+     "x": 120,
+     "y": 140,
+     "rot": 0,
+     "flip": false,
+     "color": "#111111",
+     "name": "",
+     "value": "",
+     "showName": true,
+     "showValue": true,
+     "nameOff": null,
+     "valueOff": null
+    },
+    {
+     "id": "o16",
+     "type": "text",
+     "x": 70,
+     "y": 145,
+     "text": "v_{inp}",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "#111111",
+     "anchor": "start"
+    },
+    {
+     "id": "o17",
+     "type": "comp",
+     "kind": "term",
+     "x": 500,
+     "y": 140,
+     "rot": 0,
+     "flip": false,
+     "color": "#111111",
+     "name": "",
+     "value": "",
+     "showName": true,
+     "showValue": true,
+     "nameOff": null,
+     "valueOff": null
+    },
+    {
+     "id": "o19",
+     "type": "text",
+     "x": 510,
+     "y": 145,
+     "text": "v_{inn}",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "#111111",
+     "anchor": "start"
+    },
+    {
+     "id": "o22",
+     "type": "text",
+     "x": 150,
+     "y": 222,
+     "text": "sum_n",
+     "size": 16,
+     "bold": true,
+     "italic": true,
+     "color": "#111111",
+     "anchor": "start"
+    },
+    {
+     "id": "o23",
+     "type": "text",
+     "x": 428,
+     "y": 222,
+     "text": "sum_p",
+     "size": 16,
+     "bold": true,
+     "italic": true,
+     "color": "#111111",
+     "anchor": "start"
+    },
+    {
+     "id": "o24",
+     "type": "comp",
+     "kind": "nmos",
+     "x": 210,
+     "y": 300,
+     "rot": 0,
+     "flip": true,
+     "color": "#111111",
+     "name": "M_{hx2}",
+     "value": "",
+     "showName": true,
+     "showValue": true,
+     "nameOff": {
+      "x": -14,
+      "y": -22,
+      "a": "end"
+     },
+     "valueOff": null
+    },
+    {
+     "id": "o25",
+     "type": "comp",
+     "kind": "nmos",
+     "x": 410,
+     "y": 300,
+     "rot": 0,
+     "flip": false,
+     "color": "#111111",
+     "name": "M_{hx1}",
+     "value": "",
+     "showName": true,
+     "showValue": true,
+     "nameOff": {
+      "x": 16,
+      "y": -22,
+      "a": "start"
+     },
+     "valueOff": null
+    },
+    {
+     "id": "o26",
+     "type": "comp",
+     "kind": "nmos",
+     "x": 110,
+     "y": 300,
+     "rot": 0,
+     "flip": false,
+     "color": "#111111",
+     "name": "M_{hd2}",
+     "value": "",
+     "showName": true,
+     "showValue": true,
+     "nameOff": null,
+     "valueOff": null
+    },
+    {
+     "id": "o27",
+     "type": "comp",
+     "kind": "nmos",
+     "x": 510,
+     "y": 300,
+     "rot": 0,
+     "flip": true,
+     "color": "#111111",
+     "name": "M_{hd1}",
+     "value": "",
+     "showName": true,
+     "showValue": true,
+     "nameOff": {
+      "x": 36,
+      "y": 5,
+      "a": "start"
+     },
+     "valueOff": null
+    }
+   ],
+   "wires": [
+    {
+     "id": "o2",
+     "pts": [
+      {
+       "x": 40,
+       "y": 0
+      },
+      {
+       "x": 600,
+       "y": 0
+      }
+     ],
+     "color": "#111111",
+     "w": 4.8,
+     "dash": false
+    },
+    {
+     "id": "o3",
+     "pts": [
+      {
+       "x": 40,
+       "y": 400
+      },
+      {
+       "x": 600,
+       "y": 400
+      }
+     ],
+     "color": "#111111",
+     "w": 4.8,
+     "dash": false
+    },
+    {
+     "id": "o7",
+     "pts": [
+      {
+       "x": 310,
+       "y": 10
+      },
+      {
+       "x": 310,
+       "y": 0
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o8",
+     "pts": [
+      {
+       "x": 230,
+       "y": 40
+      },
+      {
+       "x": 270,
+       "y": 40
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o10",
+     "pts": [
+      {
+       "x": 310,
+       "y": 70
+      },
+      {
+       "x": 310,
+       "y": 110
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o11",
+     "pts": [
+      {
+       "x": 200,
+       "y": 110
+      },
+      {
+       "x": 420,
+       "y": 110
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o15",
+     "pts": [
+      {
+       "x": 120,
+       "y": 140
+      },
+      {
+       "x": 160,
+       "y": 140
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o18",
+     "pts": [
+      {
+       "x": 460,
+       "y": 140
+      },
+      {
+       "x": 500,
+       "y": 140
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o20",
+     "pts": [
+      {
+       "x": 200,
+       "y": 170
+      },
+      {
+       "x": 200,
+       "y": 270
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o21",
+     "pts": [
+      {
+       "x": 420,
+       "y": 170
+      },
+      {
+       "x": 420,
+       "y": 270
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o28",
+     "pts": [
+      {
+       "x": 200,
+       "y": 250
+      },
+      {
+       "x": 120,
+       "y": 250
+      },
+      {
+       "x": 120,
+       "y": 270
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o29",
+     "pts": [
+      {
+       "x": 80,
+       "y": 300
+      },
+      {
+       "x": 80,
+       "y": 250
+      },
+      {
+       "x": 120,
+       "y": 250
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o30",
+     "pts": [
+      {
+       "x": 420,
+       "y": 250
+      },
+      {
+       "x": 500,
+       "y": 250
+      },
+      {
+       "x": 500,
+       "y": 270
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o31",
+     "pts": [
+      {
+       "x": 540,
+       "y": 300
+      },
+      {
+       "x": 540,
+       "y": 250
+      },
+      {
+       "x": 500,
+       "y": 250
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o32",
+     "pts": [
+      {
+       "x": 240,
+       "y": 300
+      },
+      {
+       "x": 240,
+       "y": 240
+      },
+      {
+       "x": 420,
+       "y": 240
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o33",
+     "pts": [
+      {
+       "x": 380,
+       "y": 300
+      },
+      {
+       "x": 380,
+       "y": 260
+      },
+      {
+       "x": 200,
+       "y": 260
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o34",
+     "pts": [
+      {
+       "x": 120,
+       "y": 330
+      },
+      {
+       "x": 120,
+       "y": 400
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o35",
+     "pts": [
+      {
+       "x": 200,
+       "y": 330
+      },
+      {
+       "x": 200,
+       "y": 400
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o36",
+     "pts": [
+      {
+       "x": 420,
+       "y": 330
+      },
+      {
+       "x": 420,
+       "y": 400
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o37",
+     "pts": [
+      {
+       "x": 500,
+       "y": 330
+      },
+      {
+       "x": 500,
+       "y": 400
+      }
+     ],
+     "color": "#111111",
+     "w": 0,
+     "dash": false
+    },
+    {
+     "id": "o38",
+     "pts": [
+      {
+       "x": 310,
+       "y": 20
+      },
+      {
+       "x": 310,
+       "y": 10
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o39",
+     "pts": [
+      {
+       "x": 310,
+       "y": 60
+      },
+      {
+       "x": 310,
+       "y": 70
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o40",
+     "pts": [
+      {
+       "x": 200,
+       "y": 120
+      },
+      {
+       "x": 200,
+       "y": 110
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o41",
+     "pts": [
+      {
+       "x": 200,
+       "y": 160
+      },
+      {
+       "x": 200,
+       "y": 170
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o42",
+     "pts": [
+      {
+       "x": 420,
+       "y": 120
+      },
+      {
+       "x": 420,
+       "y": 110
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o43",
+     "pts": [
+      {
+       "x": 420,
+       "y": 160
+      },
+      {
+       "x": 420,
+       "y": 170
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o44",
+     "pts": [
+      {
+       "x": 200,
+       "y": 280
+      },
+      {
+       "x": 200,
+       "y": 270
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o45",
+     "pts": [
+      {
+       "x": 200,
+       "y": 320
+      },
+      {
+       "x": 200,
+       "y": 330
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o46",
+     "pts": [
+      {
+       "x": 420,
+       "y": 280
+      },
+      {
+       "x": 420,
+       "y": 270
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o47",
+     "pts": [
+      {
+       "x": 420,
+       "y": 320
+      },
+      {
+       "x": 420,
+       "y": 330
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o48",
+     "pts": [
+      {
+       "x": 120,
+       "y": 280
+      },
+      {
+       "x": 120,
+       "y": 270
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o49",
+     "pts": [
+      {
+       "x": 120,
+       "y": 320
+      },
+      {
+       "x": 120,
+       "y": 330
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o50",
+     "pts": [
+      {
+       "x": 500,
+       "y": 280
+      },
+      {
+       "x": 500,
+       "y": 270
+      }
+     ],
+     "color": "#111111"
+    },
+    {
+     "id": "o51",
+     "pts": [
+      {
+       "x": 500,
+       "y": 320
+      },
+      {
+       "x": 500,
+       "y": 330
+      }
+     ],
+     "color": "#111111"
+    }
+   ]
+  }
+ ]
+}

@@ -297,7 +297,7 @@
         <div class="field"><span>風格</span><div class="btns">${Object.entries(doc.PRESETS).map(([k, p]) => `<button class="ib${isPreset(k) ? ' on' : ''}" data-act="preset_${k}">${p.name}</button>`).join('')}</div></div>
         ${row('字型', sel('font', st.font, Object.entries(doc.FONT_NAMES), 'data-scope="style"'))}
         <p class="muted">元件名稱、數值和沒有另外指定字型的文字，都用這個字型</p>
-        <div class="checks">${chk('labelBold', st.labelBold, '標籤粗體', 'data-scope="style"')}${chk('nameItalic', st.nameItalic, '名稱斜體', 'data-scope="style"')}${chk('railDots', st.railDots, '電源軌接點畫黑點', 'data-scope="style"')}${chk('subUpright', st.subUpright, '下標不斜體', 'data-scope="style"')}${chk('autoUnit', st.autoUnit !== false, '數值自動加單位', 'data-scope="style"')}</div>
+        <div class="checks">${chk('labelBold', st.labelBold, '標籤粗體', 'data-scope="style"')}${chk('nameItalic', st.nameItalic, '名稱斜體', 'data-scope="style"')}${chk('railDots', st.railDots, '電源軌接點畫黑點', 'data-scope="style"')}${chk('subUpright', st.subUpright, '下標改成正體（不斜）', 'data-scope="style"')}${chk('autoUnit', st.autoUnit !== false, '數值自動加單位', 'data-scope="style"')}</div>
         ${row('符號', sel('symbols', st.symbols, [['default', '標準'], ['razavi', 'Razavi（小接地、窄電阻）']], 'data-scope="style"'))}
         <div class="checks">${chk('grid', S.prefs.grid, '顯示格點', 'data-scope="pref"')}${chk('snap', S.prefs.snap, '對齊格點', 'data-scope="pref"')}${chk('minimap', S.prefs.minimap, '小地圖', 'data-scope="pref"')}</div>
         ${row('滑鼠滾輪', sel('wheel', S.prefs.wheel, [['zoom', '縮放'], ['pan', '上下平移（Ctrl＋滾輪縮放）']], 'data-scope="pref"'))}
@@ -307,6 +307,7 @@
     }
     if (items.length > 1) {
       return `<h3>已選取 ${items.length} 個物件</h3>
+        ${items.some((x) => x.type === 'comp' || x.type === 'text') ? row('字型', sel('anyFont', '', [['', '跟隨圖面設定'], ...Object.entries(doc.FONT_NAMES)])) : ''}
         <div class="field"><span>顏色（元件、導線、文字）</span>${swatches('')}</div>
         ${items.some((x) => x.type === 'comp') ? `<div class="field"><span>元件的字的顏色（＝ 跟元件相同）</span>${swatches('', 'labelColor', true)}</div>` : ''}
         <div class="btns">${act('rotate', '旋轉')}${act('flipH', '翻轉')}${act('dup', '再製')}${act('del', '刪除', 'danger')}</div>
@@ -322,6 +323,7 @@
         ${D.unit ? `<p class="muted">只填數字會自動加單位：10k → 10 k${D.unit}${D.unit === 'F' ? '、2.2u → 2.2 μF' : ''}</p>` : ''}
         <div class="checks">${chk('showValue', o.showValue !== false, '顯示數值')}</div>
         <div class="field"><span>方向</span><div class="btns">${act('rotateCCW', '↺')}${act('rotate', '↻')}${act('flipH', '左右翻')}${act('flipV', '上下翻')}</div></div>
+        ${row('字型', sel('labelFont', o.labelFont || '', [['', '跟隨圖面設定'], ...Object.entries(doc.FONT_NAMES)]))}
         <div class="field"><span>元件顏色</span>${swatches(o.color)}</div>
         <div class="field"><span>名稱／數值的字的顏色（＝ 跟元件相同）</span>${swatches(o.labelColor || '', 'labelColor', true)}</div>
         <div class="btns">${o.nameOff || o.valueOff ? act('resetLabels', '標籤回到預設位置') : ''}${act('dup', '再製')}${act('del', '刪除', 'danger')}</div>
@@ -393,7 +395,9 @@
     if (!live) doc.pushUndo();
     if (scope === 'style') { S.project.style[p] = v; if (p === 'symbols') buildLibrary(); }
     else if (scope === 'sheet') doc.sheet()[p] = String(v).slice(0, 60);
-    else for (const o of doc.selected()) o[p] = v;
+    else if (p === 'anyFont') {   // 多選時一次改字型：元件改字的字型、文字改本身字型
+      for (const o of doc.selected()) { if (o.type === 'comp') o.labelFont = v; else if (o.type === 'text') o.font = v; }
+    } else for (const o of doc.selected()) o[p] = v;
     if (live) { S.dirty = true; App.render.draw(); doc.autosave(); if (scope === 'sheet') renderTabs(); }
     else doc.commit();
   }

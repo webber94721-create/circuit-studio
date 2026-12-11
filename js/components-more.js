@@ -302,7 +302,8 @@
   // 電阻：三個鋸齒、比較扁；引線一般線寬、鋸齒粗線
   const RESZ = '<path d="M0 -15L7 -12.5L-7 -7.5L7 -2.5L-7 2.5L7 7.5L-7 12.5L0 15" stroke-width="2.6"/>';
   const RESL = 'M0 -40V-15M0 15V40';
-  const CAP = P('M0 -30V-5M0 5V30') + TP('M-10 -5H10M-10 5H10');
+  const TPB = (d, w = 3) => `<path d="${d}" stroke-width="${w}" stroke-linecap="butt"/>`;   // 粗線、直角端點（電容極板）
+  const CAP = P('M0 -30V-3.5M0 3.5V30') + TPB('M-10 -3.5H10M-10 3.5H10');
   const UPA = '<path d="M0 6V0" stroke-width="2.2"/>' + F('M0 -8L-5 1H5Z');   // 圓裡向上的箭頭（短）
   const DNA = '<path d="M0 -6V0" stroke-width="2.2"/>' + F('M0 8L-5 -1H5Z');   // 圓裡向下的箭頭（短）
   const VCC = P('M0 20V-2') + F('M0 -12L-5.5 0H5.5Z');                            // 箭頭電源（一般線寬）
@@ -331,9 +332,9 @@
     ldr: P(RESL) + RESZ + arr(-22, -18, -10, -8, 3) + arr(-22, -6, -10, 4, 3),
     cap: CAP,
     var_cap: CAP + arr(-13, 13, 13, -13),
-    cap_pol: P('M0 -30V-5M0 6V30M-14 -11H-8M-11 -14V-8') + TP('M-10 -5H10') + TP('M-10 9Q0 3 10 9'),
-    mos_var: P('M-40 0H-13M-6 0H6M13 0H40M0 0V-30') + TP('M-11 -8V8M-6 -8V8M6 -8V8M11 -8V8'),
-    battery: P('M0 -30V-5M0 5V30M-15 -12H-9M-12 -15V-9') + TP('M-12 -5H12', 2.2) + TP('M-6 5H6', 3.5),
+    cap_pol: P('M0 -30V-3.5M0 4.5V30M-14 -10H-8M-11 -13V-7') + TPB('M-10 -3.5H10') + TPB('M-10 7.5Q0 2.5 10 7.5'),
+    mos_var: P('M-40 0H-9M-5.5 0H5.5M9 0H40M0 0V-30') + TPB('M-9 -8V8M-5.5 -8V8M5.5 -8V8M9 -8V8'),
+    battery: P('M0 -30V-3.5M0 3.5V30M-15 -11H-9M-12 -14V-8') + TPB('M-12 -3.5H12', 2.2) + TPB('M-6 3.5H6', 3.5),
     idc: '<circle r="14"/>' + P('M0 -40V-14M0 14V40') + UPA,
     idc_dn: '<circle r="14"/>' + P('M0 -40V-14M0 14V40') + DNA,
     dep_i: P('M0 -40V-16M0 16V40M0 -16L16 0L0 16L-16 0Z') + UPA,

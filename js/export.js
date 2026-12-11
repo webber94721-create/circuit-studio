@@ -131,7 +131,7 @@
     try { b = probe.firstChild.getBBox(); } catch (e) { b = null; }
     probe.innerHTML = '';
     if (!b || (!b.width && !b.height)) return null;
-    const p = opts.pad ?? 16;
+    const p = opts.pad ?? 5;   // 邊距：留一點點白，不會完全貼齊（也要容納線條的粗細）
     const x = Math.floor(b.x - p), y = Math.floor(b.y - p), w = Math.ceil(b.width + 2 * p), h = Math.ceil(b.height + 2 * p);
     const bg = bgMode === 'clear' || bgMode === 'clearw' ? '' : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${dark ? '#000000' : '#ffffff'}"/>`;
     const defs = fontCSS && inner.includes('STIX Two Text') ? `<defs><style>${fontCSS}</style></defs>` : '';

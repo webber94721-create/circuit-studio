@@ -3,7 +3,7 @@
  * 更新功能後，把 VERSION 改成新的號碼（例如 1.0.1），
  * 使用者下次打開時就會自動下載新版。
  * ===================================================================== */
-const VERSION = '1.13.0';
+const VERSION = '1.13.1';
 const CACHE = 'circuit-studio-' + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',

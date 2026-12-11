@@ -67,7 +67,12 @@
     // 5. 線條與箭頭
     for (const o of sheet.items) if (o.type === 'line' && has(o)) {
       const [a, b] = o.pts;
-      h += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${o.color}" stroke-width="${o.width}" stroke-linecap="round"${o.dash ? ` stroke-dasharray="${o.width * 3.5} ${o.width * 2.5}"` : ''}/>`;
+      // 有箭頭的那一端，線要停在箭頭裡面，不然線的圓頭會從箭頭尖端凸出來
+      const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+      const cut = Math.min((8 + o.width * 3.5) * 0.8, L / 2);
+      const e = o.arrow === 'end' || o.arrow === 'both' ? cut : 0, s0 = o.arrow === 'both' ? cut : 0;
+      const ax = +(a.x + ux * s0).toFixed(2), ay = +(a.y + uy * s0).toFixed(2), bx = +(b.x - ux * e).toFixed(2), by = +(b.y - uy * e).toFixed(2);
+      h += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${o.color}" stroke-width="${o.width}" stroke-linecap="${e || s0 ? 'butt' : 'round'}"${o.dash ? ` stroke-dasharray="${o.width * 3.5} ${o.width * 2.5}"` : ''}/>`;
       if (o.arrow === 'end' || o.arrow === 'both') h += arrowHead(a, b, o.width, o.color);
       if (o.arrow === 'both') h += arrowHead(b, a, o.width, o.color);
     }

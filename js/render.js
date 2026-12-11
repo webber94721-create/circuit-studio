@@ -28,9 +28,11 @@
   }
 
   /** 一段文字（可多行） */
-  function textSVG(x, y, text, z, color, anchor, italic, bold, font) {
+  /** subStyle：這段文字自己的下標設定（'' 跟隨圖面、'italic'、'upright'） */
+  function textSVG(x, y, text, z, color, anchor, italic, bold, font, subStyle) {
+    const subMode = subStyle || (App.doc.style().subUpright ? 'upright' : '');
     return String(text).split('\n').map((line, i) =>
-      `<text x="${x}" y="${+(y + i * z * 1.25).toFixed(2)}" font-family="${font}" font-size="${z}" fill="${color}" text-anchor="${anchor}"${italic ? ' font-style="italic"' : ''}${bold ? ' font-weight="bold"' : ''}>${richSVG(line, z, App.doc.style().subUpright)}</text>`
+      `<text x="${x}" y="${+(y + i * z * 1.25).toFixed(2)}" font-family="${font}" font-size="${z}" fill="${color}" text-anchor="${anchor}"${italic ? ' font-style="italic"' : ''}${bold ? ' font-weight="bold"' : ''}>${richSVG(line, z, subMode)}</text>`
     ).join('');
   }
 
@@ -71,9 +73,9 @@
     }
     // 6. 元件標籤與文字（放最上層）
     for (const o of sheet.items) if (o.type === 'comp' && has(o))
-      for (const L of labels(o)) h += textSVG(L.x, L.y, L.text, L.z, o.labelColor || o.color, L.a, L.f === 'name' && st.nameItalic, st.labelBold, o.labelFont ? App.doc.font(o.labelFont) : font);
+      for (const L of labels(o)) h += textSVG(L.x, L.y, L.text, L.z, o.labelColor || o.color, L.a, L.f === 'name' && st.nameItalic, st.labelBold, o.labelFont ? App.doc.font(o.labelFont) : font, o.subStyle);
     for (const o of sheet.items) if (o.type === 'text' && has(o))
-      h += textSVG(o.x, o.y, o.text, o.size, o.color, o.anchor, o.italic, o.bold, o.font ? App.doc.font(o.font) : font);
+      h += textSVG(o.x, o.y, o.text, o.size, o.color, o.anchor, o.italic, o.bold, o.font ? App.doc.font(o.font) : font, o.subStyle);
     return h;
   }
 

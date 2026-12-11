@@ -10,7 +10,7 @@
  *   sheets: [ { id, name, items: [...], wires: [...] } ]   // 每個分頁一張圖
  * }
  * items 裡的物件依 type 分四種：
- *   comp 元件 {id,type:'comp',kind,x,y,rot,flip,color,labelColor 字的顏色（空白＝跟元件相同）,labelFont 字的字型（空白＝跟隨圖面）,name,value,showName,showValue,nameOff,valueOff}
+ *   comp 元件 {id,type:'comp',kind,x,y,rot,flip,color,labelColor 字的顏色（空白＝跟元件相同）,labelFont 字的字型（空白＝跟隨圖面）,subStyle 下標 ''跟隨圖面|'italic'|'upright',name,value,showName,showValue,nameOff,valueOff}
  *   text 文字 {id,type:'text',x,y,text,size,bold,italic,color,anchor,font 字型（空白＝跟隨圖面）}
  *   rect 方框 {id,type:'rect',x,y,w,h,color,width,dash,fill}
  *   line 線條 {id,type:'line',pts:[a,b],color,width,dash,arrow:'none'|'end'|'both'}
@@ -173,12 +173,12 @@
           if (o.type === 'comp' && App.COMPONENTS[o.kind]) items.push({
             id: o.id, type: 'comp', kind: o.kind, x: N(o.x), y: N(o.y), rot: ((N(o.rot) | 0) % 4 + 4) % 4, flip: !!o.flip,
             color: okC(o.color), labelColor: /^#[0-9a-fA-F]{6}$/.test(o.labelColor) ? o.labelColor : '',
-            labelFont: FONTS[o.labelFont] ? o.labelFont : '', name: str(o.name, 80), value: str(o.value, 120),
+            labelFont: FONTS[o.labelFont] ? o.labelFont : '', subStyle: ['italic', 'upright'].includes(o.subStyle) ? o.subStyle : '', name: str(o.name, 80), value: str(o.value, 120),
             showName: o.showName !== false, showValue: o.showValue !== false, nameOff: off(o.nameOff), valueOff: off(o.valueOff) });
           else if (o.type === 'text') items.push({
             id: o.id, type: 'text', x: N(o.x), y: N(o.y), text: str(o.text, 2000), size: App.geo.clamp(N(o.size, 16), 4, 200),
             bold: !!o.bold, italic: !!o.italic, color: okC(o.color), anchor: ['start', 'middle', 'end'].includes(o.anchor) ? o.anchor : 'start',
-            font: FONTS[o.font] ? o.font : '' });
+            font: FONTS[o.font] ? o.font : '', subStyle: ['italic', 'upright'].includes(o.subStyle) ? o.subStyle : '' });
           else if (o.type === 'rect') items.push({
             id: o.id, type: 'rect', x: N(o.x), y: N(o.y), w: Math.max(4, N(o.w, 100)), h: Math.max(4, N(o.h, 60)),
             color: okC(o.color), width: App.geo.clamp(N(o.width, 1.6), 0.3, 10), dash: !!o.dash, fill: o.fill ? okC(o.fill, '#eef3ff') : '' });

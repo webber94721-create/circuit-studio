@@ -282,6 +282,7 @@
   const num = (p, v, min, max, step = 1, scope = '') => `<input type="number" data-p="${p}" data-t="num" ${scope} value="${v}" min="${min}" max="${max}" step="${step}">`;
   const chk = (p, v, label, scope = '') => `<label class="chk"><input type="checkbox" data-p="${p}" data-t="bool" ${scope}${v ? ' checked' : ''}><span>${label}</span></label>`;
   const sel = (p, v, opts, scope = '') => `<select data-p="${p}" ${scope}>${opts.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  const SUBOPTS = [['', '跟隨圖面設定'], ['italic', '斜體'], ['upright', '正體（不斜）']];
   const act = (a, label, cls = '') => `<button class="ib ${cls}" data-act="${a}">${label}</button>`;
 
   function inspectorHTML() {
@@ -307,7 +308,7 @@
     }
     if (items.length > 1) {
       return `<h3>已選取 ${items.length} 個物件</h3>
-        ${items.some((x) => x.type === 'comp' || x.type === 'text') ? row('字型', sel('anyFont', '', [['', '跟隨圖面設定'], ...Object.entries(doc.FONT_NAMES)])) : ''}
+        ${items.some((x) => x.type === 'comp' || x.type === 'text') ? row('字型', sel('anyFont', '', [['', '跟隨圖面設定'], ...Object.entries(doc.FONT_NAMES)])) + row('下標', sel('subStyle', '', SUBOPTS)) : ''}
         <div class="field"><span>顏色（元件、導線、文字）</span>${swatches('')}</div>
         ${items.some((x) => x.type === 'comp') ? `<div class="field"><span>元件的字的顏色（＝ 跟元件相同）</span>${swatches('', 'labelColor', true)}</div>` : ''}
         <div class="btns">${act('rotate', '旋轉')}${act('flipH', '翻轉')}${act('dup', '再製')}${act('del', '刪除', 'danger')}</div>
@@ -324,6 +325,7 @@
         <div class="checks">${chk('showValue', o.showValue !== false, '顯示數值')}</div>
         <div class="field"><span>方向</span><div class="btns">${act('rotateCCW', '↺')}${act('rotate', '↻')}${act('flipH', '左右翻')}${act('flipV', '上下翻')}</div></div>
         ${row('字型', sel('labelFont', o.labelFont || '', [['', '跟隨圖面設定'], ...Object.entries(doc.FONT_NAMES)]))}
+        ${row('下標', sel('subStyle', o.subStyle || '', SUBOPTS))}
         <div class="field"><span>元件顏色</span>${swatches(o.color)}</div>
         <div class="field"><span>名稱／數值的字的顏色（＝ 跟元件相同）</span>${swatches(o.labelColor || '', 'labelColor', true)}</div>
         <div class="btns">${o.nameOff || o.valueOff ? act('resetLabels', '標籤回到預設位置') : ''}${act('dup', '再製')}${act('del', '刪除', 'danger')}</div>
@@ -336,6 +338,7 @@
         ${row('字級', num('size', o.size, 4, 200))}
         <div class="checks">${chk('bold', o.bold, '粗體')}${chk('italic', o.italic, '斜體')}</div>
         ${row('字型', sel('font', o.font || '', [['', '跟隨圖面設定'], ...Object.entries(doc.FONT_NAMES)]))}
+        ${row('下標', sel('subStyle', o.subStyle || '', SUBOPTS))}
         ${row('對齊', sel('anchor', o.anchor, [['start', '靠左'], ['middle', '置中'], ['end', '靠右']]))}
         <div class="field"><span>顏色</span>${swatches(o.color)}</div>
         <div class="btns">${act('dup', '再製')}${act('del', '刪除', 'danger')}</div>`;
@@ -397,6 +400,8 @@
     else if (scope === 'sheet') doc.sheet()[p] = String(v).slice(0, 60);
     else if (p === 'anyFont') {   // 多選時一次改字型：元件改字的字型、文字改本身字型
       for (const o of doc.selected()) { if (o.type === 'comp') o.labelFont = v; else if (o.type === 'text') o.font = v; }
+    } else if (p === 'subStyle') {
+      for (const o of doc.selected()) if (o.type === 'comp' || o.type === 'text') o.subStyle = v;
     } else for (const o of doc.selected()) o[p] = v;
     if (live) { S.dirty = true; App.render.draw(); doc.autosave(); if (scope === 'sheet') renderTabs(); }
     else doc.commit();

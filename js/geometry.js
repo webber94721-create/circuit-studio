@@ -71,12 +71,15 @@
   }
 
   /** 產生 SVG <tspan>，z 是字體大小 */
-  function richSVG(s, z, subUpright) {
+  /** subMode：'upright' 下標正體、'italic' 下標斜體、其他＝跟著整段文字（舊參數 true 等於 'upright'） */
+  function richSVG(s, z, subMode) {
+    if (subMode === true) subMode = 'upright';
+    const subAttr = subMode === 'upright' ? ' font-style="normal"' : subMode === 'italic' ? ' font-style="italic"' : '';
     let cur = 0;
     return textSegs(s).map(([t, m]) => {
       const off = m === 1 ? z * 0.3 : m === 2 ? -z * 0.38 : 0;
       const dy = off - cur; cur = off;
-      return `<tspan${dy ? ` dy="${+dy.toFixed(2)}"` : ''} font-size="${+(m ? z * 0.68 : z).toFixed(2)}"${m && subUpright ? ' font-style="normal"' : ''}>${esc(t)}</tspan>`;
+      return `<tspan${dy ? ` dy="${+dy.toFixed(2)}"` : ''} font-size="${+(m ? z * 0.68 : z).toFixed(2)}"${m ? subAttr : ''}>${esc(t)}</tspan>`;
     }).join('');
   }
 

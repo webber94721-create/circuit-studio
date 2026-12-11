@@ -10,9 +10,10 @@
   const pts = (a) => a.map((p) => p.x + ',' + p.y).join(' ');
 
   /** 箭頭（直接算成三角形，匯出時不會跑掉） */
-  function arrowHead(a, b, w, color) {
+  /** k：箭頭大小倍數（1 = 預設） */
+  function arrowHead(a, b, w, color, k = 1) {
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-    const len = 8 + w * 3.5, half = 3.5 + w * 1.8;
+    const len = (8 + w * 3.5) * k, half = (3.5 + w * 1.8) * k;
     const bx = b.x - ux * len, by = b.y - uy * len;
     return `<path d="M${b.x} ${b.y}L${(bx - uy * half).toFixed(2)} ${(by + ux * half).toFixed(2)}L${(bx + uy * half).toFixed(2)} ${(by - ux * half).toFixed(2)}Z" fill="${color}" stroke="none"/>`;
   }
@@ -69,12 +70,13 @@
       const [a, b] = o.pts;
       // 有箭頭的那一端，線要停在箭頭裡面，不然線的圓頭會從箭頭尖端凸出來
       const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
-      const cut = Math.min((8 + o.width * 3.5) * 0.8, L / 2);
+      const hk = o.head || 1;
+      const cut = Math.min((8 + o.width * 3.5) * hk * 0.8, L / 2);
       const e = o.arrow === 'end' || o.arrow === 'both' ? cut : 0, s0 = o.arrow === 'both' ? cut : 0;
       const ax = +(a.x + ux * s0).toFixed(2), ay = +(a.y + uy * s0).toFixed(2), bx = +(b.x - ux * e).toFixed(2), by = +(b.y - uy * e).toFixed(2);
       h += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${o.color}" stroke-width="${o.width}" stroke-linecap="${e || s0 ? 'butt' : 'round'}"${o.dash ? ` stroke-dasharray="${o.width * 3.5} ${o.width * 2.5}"` : ''}/>`;
-      if (o.arrow === 'end' || o.arrow === 'both') h += arrowHead(a, b, o.width, o.color);
-      if (o.arrow === 'both') h += arrowHead(b, a, o.width, o.color);
+      if (o.arrow === 'end' || o.arrow === 'both') h += arrowHead(a, b, o.width, o.color, hk);
+      if (o.arrow === 'both') h += arrowHead(b, a, o.width, o.color, hk);
     }
     // 6. 元件標籤與文字（放最上層）
     for (const o of sheet.items) if (o.type === 'comp' && has(o))

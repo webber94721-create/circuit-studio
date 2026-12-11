@@ -386,6 +386,7 @@
     if (o.type === 'line') {
       return `<h3>線條／箭頭</h3>
         ${row('箭頭', sel('arrow', o.arrow, [['none', '無'], ['end', '終點'], ['both', '兩端']]))}
+        ${o.arrow !== 'none' ? `<label class="row"><span>箭頭大小</span><span class="rng"><input type="range" data-p="head" data-t="num" data-live min="0.4" max="3" step="0.1" value="${o.head || 1}"><output>${Math.round((o.head || 1) * 100)}%</output></span></label>` : ''}
         ${row('線寬', num('width', o.width, 0.3, 10, 0.1))}
         <div class="checks">${chk('dash', o.dash, '虛線')}</div>
         <div class="field"><span>顏色</span>${swatches(o.color)}</div>
@@ -446,6 +447,7 @@
       const el = e.target;
       if (el.matches('[data-color-input]')) return;
       if (el.matches('[data-live],[data-scope="sheet"]')) applyProp(el, true);
+      if (el.type === 'range' && el.nextElementSibling) el.nextElementSibling.textContent = Math.round(el.value * 100) + '%';
     });
     box.addEventListener('change', (e) => {
       const el = e.target;

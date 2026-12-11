@@ -13,7 +13,7 @@
  *   comp 元件 {id,type:'comp',kind,x,y,rot,flip,color,labelColor 字的顏色（空白＝跟元件相同）,labelFont 字的字型（空白＝跟隨圖面）,subStyle 下標 ''跟隨圖面|'italic'|'upright',name,value,showName,showValue,nameOff,valueOff}
  *   text 文字 {id,type:'text',x,y,text,size,bold,italic,color,anchor,font 字型（空白＝跟隨圖面）}
  *   rect 方框 {id,type:'rect',x,y,w,h,color,width,dash,fill}
- *   line 線條 {id,type:'line',pts:[a,b],color,width,dash,arrow:'none'|'end'|'both'}
+ *   line 線條 {id,type:'line',pts:[a,b],color,width,dash,arrow:'none'|'end'|'both',head 箭頭大小倍數}
  * wires 導線 {id,pts:[{x,y},...],color,w 線寬(0=跟隨圖面),dash 虛線}
  * ===================================================================== */
 (function () {
@@ -187,7 +187,7 @@
             color: okC(o.color), width: App.geo.clamp(N(o.width, 1.6), 0.3, 10), dash: !!o.dash, fill: o.fill ? okC(o.fill, '#eef3ff') : '' });
           else if (o.type === 'line' && Array.isArray(o.pts) && o.pts.length === 2) items.push({
             id: o.id, type: 'line', pts: o.pts.map(pt), color: okC(o.color), width: App.geo.clamp(N(o.width, 1.6), 0.3, 10),
-            dash: !!o.dash, arrow: ['none', 'end', 'both'].includes(o.arrow) ? o.arrow : 'none' });
+            dash: !!o.dash, arrow: ['none', 'end', 'both'].includes(o.arrow) ? o.arrow : 'none', head: App.geo.clamp(N(o.head, 1) || 1, 0.2, 5) });
         }
         for (const w of (Array.isArray(s.wires) ? s.wires : []).slice(0, 20000)) {
           if (!w || !Array.isArray(w.pts) || w.pts.length < 2 || !take(w.id)) continue;

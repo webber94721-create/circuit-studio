@@ -3,7 +3,7 @@
  * 更新功能後，把 VERSION 改成新的號碼（例如 1.0.1），
  * 使用者下次打開時就會自動下載新版。
  * ===================================================================== */
-const VERSION = '1.10.0';
+const VERSION = '1.10.1';
 const CACHE = 'circuit-studio-' + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
@@ -13,7 +13,8 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload'：一定從網路抓新檔，不用瀏覽器的舊快取
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -27,8 +28,10 @@ self.addEventListener('activate', (e) => {
 /* 先用網路抓最新的，沒網路時用快取 */
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  // cache: 'no-cache'：每次都向伺服器確認有沒有新版（GitHub Pages 預設會讓瀏覽器快取 10 分鐘）
+  const req = e.request.mode === 'navigate' ? new Request(e.request.url, { cache: 'no-cache' }) : new Request(e.request, { cache: 'no-cache' });
   e.respondWith(
-    fetch(e.request)
+    fetch(req)
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));

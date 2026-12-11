@@ -3,7 +3,7 @@
  * ===================================================================== */
 (function () {
   const App = window.App;
-  App.VERSION = '1.10.1'; // 每次更新功能時改這裡，也要改 sw.js 的 VERSION
+  App.VERSION = '1.10.2'; // 每次更新功能時改這裡，也要改 sw.js 的 VERSION
 
   const S = App.state, doc = App.doc;
 

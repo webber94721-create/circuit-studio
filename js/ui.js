@@ -295,7 +295,7 @@
         ${row('節點大小', num('dot', st.dot, 1, 10, 0.2, 'data-scope="style"'))}
         <div class="field"><span>風格</span><div class="btns">${Object.entries(doc.PRESETS).map(([k, p]) => `<button class="ib${isPreset(k) ? ' on' : ''}" data-act="preset_${k}">${p.name}</button>`).join('')}</div></div>
         ${row('字型', sel('font', st.font, [['serif', 'Times（論文常用）'], ['sans', 'Arial（Razavi 常用）'], ['kai', '標楷體']], 'data-scope="style"'))}
-        <div class="checks">${chk('labelBold', st.labelBold, '標籤粗體', 'data-scope="style"')}${chk('nameItalic', st.nameItalic, '名稱斜體', 'data-scope="style"')}${chk('railDots', st.railDots, '電源軌接點畫黑點', 'data-scope="style"')}${chk('subUpright', st.subUpright, '下標不斜體', 'data-scope="style"')}</div>
+        <div class="checks">${chk('labelBold', st.labelBold, '標籤粗體', 'data-scope="style"')}${chk('nameItalic', st.nameItalic, '名稱斜體', 'data-scope="style"')}${chk('railDots', st.railDots, '電源軌接點畫黑點', 'data-scope="style"')}${chk('subUpright', st.subUpright, '下標不斜體', 'data-scope="style"')}${chk('autoUnit', st.autoUnit !== false, '數值自動加單位', 'data-scope="style"')}</div>
         ${row('符號', sel('symbols', st.symbols, [['default', '標準'], ['razavi', 'Razavi（小接地、窄電阻）']], 'data-scope="style"'))}
         <div class="checks">${chk('grid', S.prefs.grid, '顯示格點', 'data-scope="pref"')}${chk('snap', S.prefs.snap, '對齊格點', 'data-scope="pref"')}${chk('minimap', S.prefs.minimap, '小地圖', 'data-scope="pref"')}</div>
         ${row('滑鼠滾輪', sel('wheel', S.prefs.wheel, [['zoom', '縮放'], ['pan', '上下平移（Ctrl＋滾輪縮放）']], 'data-scope="pref"'))}
@@ -315,7 +315,8 @@
       return `<h3>${esc(D.name)}</h3>
         ${row('名稱', inp('name', o.name, 'data-live placeholder="例如 M_1、R_{D}"'))}
         <div class="checks">${chk('showName', o.showName !== false, '顯示名稱')}</div>
-        ${row('數值', inp('value', o.value, 'data-live placeholder="例如 10k、W/L=10/1"'))}
+        ${row('數值', inp('value', o.value, 'data-live placeholder="例如 10k、2.2u、W/L=10/1"'))}
+        ${D.unit ? `<p class="muted">只填數字會自動加單位：10k → 10 k${D.unit}${D.unit === 'F' ? '、2.2u → 2.2 μF' : ''}</p>` : ''}
         <div class="checks">${chk('showValue', o.showValue !== false, '顯示數值')}</div>
         <div class="field"><span>方向</span><div class="btns">${act('rotateCCW', '↺')}${act('rotate', '↻')}${act('flipH', '左右翻')}${act('flipV', '上下翻')}</div></div>
         <div class="field"><span>顏色</span>${swatches(o.color)}</div>

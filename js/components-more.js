@@ -403,6 +403,16 @@
     (svg) => svg.replace(/M-50 /g, 'M-40 ').replace(/H60(?![\d.])/g, 'H50'),
     (b) => [b[0] === -50 ? -40 : b[0], b[1], b[2] === 60 ? 50 : b[2], b[3]]);
 
+  /* 數值的單位：數值只填數字（例如 10k、2.2u）時，圖上會自動補上這個單位 */
+  const UNITS = {
+    res: 'Ω', res_box: 'Ω', var_res: 'Ω', pot: 'Ω', ldr: 'Ω', z: 'Ω',
+    cap: 'F', cap_pol: 'F', var_cap: 'F', mos_var: 'F',
+    ind: 'H', ind_loop: 'H', ind_big: 'H', var_ind: 'H', tcoil: 'H', ct_coil: 'H',
+    vdc: 'V', vsrc: 'V', battery: 'V', solar: 'V', vdd: 'V', vdd_arrow: 'V', vdd_bar: 'V', vdd_rail: 'V', bias: 'V',
+    idc: 'A', idc_dn: 'A', crystal: 'Hz',
+  };
+  for (const [k, u] of Object.entries(UNITS)) if (C[k]) C[k].unit = u;
+
   /* 新元件也要補上端點方向 */
   for (const def of Object.values(C))
     for (const p of def.pins) if (p.d === undefined) p.d = p.x === 0 && p.y === 0 ? '' : Math.abs(p.x) >= Math.abs(p.y) ? 'h' : 'v';

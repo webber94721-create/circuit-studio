@@ -94,13 +94,29 @@
     return { x1, y1: y - z * 0.85, x2: x1 + w, y2: y + z * 0.3 + (lines.length - 1) * z * 1.25 };
   }
 
+  /* ---------- 數值自動補單位 ----------
+   * 10k → 10 kΩ（電阻）、2.2u → 2.2 μF（電容）、5.8meg → 5.8 MΩ
+   * 已經寫了單位或其他文字（例如 W/L=10/1、SIN(...)）就不動 */
+  function withUnit(c) {
+    const v = String(c.value || '');
+    const D = App.COMPONENTS[c.kind] || {};
+    if (!D.unit || App.doc.style().autoUnit === false) return v;
+    const m = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*(meg|Meg|MEG|[fpnuμmkKMGT])?\s*$/.exec(v);
+    if (!m) return v;
+    let p = m[2] || '';
+    if (/^meg$/i.test(p)) p = 'M';
+    if (p === 'u') p = 'μ';
+    if (p === 'K') p = 'k';
+    return `${m[1]} ${p}${D.unit}`;
+  }
+
   /* ---------- 元件標籤（名稱 / 數值）的位置 ---------- */
   function labels(c) {
     const D = App.COMPONENTS[c.kind] || {};
     const z = App.doc.style().labelSize;
     const fields = [];
     if (c.showName !== false && c.name) fields.push(['name', c.name]);
-    if (c.showValue !== false && c.value) fields.push(['value', c.value]);
+    if (c.showValue !== false && c.value) fields.push(['value', withUnit(c)]);
     if (!fields.length) return [];
     const b = compBox(c);
     const horiz = b.x2 - b.x1 > (b.y2 - b.y1) * 1.2;
@@ -230,6 +246,6 @@
     return out;
   }
 
-  App.geo = { key, snap, clamp, esc, tp, pins, compBox, textSegs, richSVG, textWidth, textBox, labels, itemBox,
+  App.geo = { key, snap, clamp, esc, withUnit, tp, pins, compBox, textSegs, richSVG, textWidth, textBox, labels, itemBox,
     pinIndex, elbow, clean, route, onSeg, junctions };
 })();

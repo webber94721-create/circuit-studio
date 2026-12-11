@@ -41,7 +41,7 @@
     kai: 'DFKai-SB, BiauKai, KaiTi, serif',
   };
 
-  function defaultStyle() { return { lineWidth: 1.6, labelSize: 15, font: 'serif', dot: 3.2, labelBold: false, nameItalic: true, railDots: true, subUpright: false, symbols: 'default' }; }
+  function defaultStyle() { return { lineWidth: 1.6, labelSize: 15, font: 'serif', dot: 3.2, labelBold: false, nameItalic: true, railDots: true, subUpright: false, symbols: 'default', autoUnit: true }; }
 
   /* 圖面風格預設組合：想加新風格，在這裡加一筆，再到 ui.js 的 ACTIONS 加按鈕 */
   const PRESETS = {
@@ -145,6 +145,7 @@
         railDots: st.railDots !== false,
         subUpright: !!st.subUpright,
         symbols: st.symbols === 'razavi' ? 'razavi' : 'default',
+        autoUnit: st.autoUnit !== false,
       };
       const sheets = [];
       for (const s of (j && Array.isArray(j.sheets) ? j.sheets : []).slice(0, 100)) {

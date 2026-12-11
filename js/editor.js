@@ -18,7 +18,8 @@
   let svg = null, act = null, pinch = null;
   const ptrs = new Map();
   const gs = (v) => Math.round(v / G) * G;                                    // 一律對齊格點
-  const sn = (v) => (S.prefs.snap ? Math.round(v / G) * G : Math.round(v));   // 依設定對齊
+  // 依設定對齊格點；拖曳時按住 Alt 可以暫時不對齊（精細微調）
+  const sn = (v) => (S.prefs.snap && !(App.ed && App.ed.free) ? Math.round(v / G) * G : Math.round(v));
   const draw = () => App.render.draw();
   const refresh = () => { App.render.draw(); App.ui.refresh(); };
 
@@ -512,6 +513,7 @@
       v.tx = act.tx0 + dxp; v.ty = act.ty0 + dyp;
       return view();
     }
+    ed.free = e.altKey;
     lastDrag = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId };
     dragStep(lastDrag);
     App.render.schedule();

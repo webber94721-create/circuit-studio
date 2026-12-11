@@ -275,7 +275,8 @@
 
   /* ---------- 屬性面板 ---------- */
   let inspSig = '', editUndo = false;
-  const swatches = (cur) => `<div class="sws">${COLORS.map((c) => `<button class="sw${c === cur ? ' on' : ''}" data-color="${c}" style="--c:${c}" aria-label="顏色 ${c}"></button>`).join('')}<label class="sw custom" title="自訂顏色"><input type="color" data-color-input value="${cur && /^#/.test(cur) ? cur : '#111111'}"></label></div>`;
+  /** 顏色選擇列；field 是要改的欄位（color 元件本身、labelColor 元件的字），same 代表多一個「跟元件相同」按鈕 */
+  const swatches = (cur, field = 'color', same) => `<div class="sws">${same ? `<button class="sw same${!cur ? ' on' : ''}" data-color="" data-cf="${field}" title="跟元件相同" aria-label="跟元件相同">=</button>` : ''}${COLORS.map((c) => `<button class="sw${c === cur ? ' on' : ''}" data-color="${c}" data-cf="${field}" style="--c:${c}" aria-label="顏色 ${c}"></button>`).join('')}<label class="sw custom" title="自訂顏色"><input type="color" data-color-input data-cf="${field}" value="${cur && /^#/.test(cur) ? cur : '#111111'}"></label></div>`;
   const row = (label, ctl) => `<label class="row"><span>${label}</span>${ctl}</label>`;
   const inp = (p, v, extra = '') => `<input data-p="${p}" value="${esc(v ?? '')}" ${extra}>`;
   const num = (p, v, min, max, step = 1, scope = '') => `<input type="number" data-p="${p}" data-t="num" ${scope} value="${v}" min="${min}" max="${max}" step="${step}">`;
@@ -294,7 +295,8 @@
         ${row('標籤字級', num('labelSize', st.labelSize, 6, 60, 1, 'data-scope="style"'))}
         ${row('節點大小', num('dot', st.dot, 1, 10, 0.2, 'data-scope="style"'))}
         <div class="field"><span>風格</span><div class="btns">${Object.entries(doc.PRESETS).map(([k, p]) => `<button class="ib${isPreset(k) ? ' on' : ''}" data-act="preset_${k}">${p.name}</button>`).join('')}</div></div>
-        ${row('字型', sel('font', st.font, [['serif', 'Times（論文常用）'], ['sans', 'Arial（Razavi 常用）'], ['kai', '標楷體']], 'data-scope="style"'))}
+        ${row('字型', sel('font', st.font, Object.entries(doc.FONT_NAMES), 'data-scope="style"'))}
+        <p class="muted">元件名稱、數值和沒有另外指定字型的文字，都用這個字型</p>
         <div class="checks">${chk('labelBold', st.labelBold, '標籤粗體', 'data-scope="style"')}${chk('nameItalic', st.nameItalic, '名稱斜體', 'data-scope="style"')}${chk('railDots', st.railDots, '電源軌接點畫黑點', 'data-scope="style"')}${chk('subUpright', st.subUpright, '下標不斜體', 'data-scope="style"')}${chk('autoUnit', st.autoUnit !== false, '數值自動加單位', 'data-scope="style"')}</div>
         ${row('符號', sel('symbols', st.symbols, [['default', '標準'], ['razavi', 'Razavi（小接地、窄電阻）']], 'data-scope="style"'))}
         <div class="checks">${chk('grid', S.prefs.grid, '顯示格點', 'data-scope="pref"')}${chk('snap', S.prefs.snap, '對齊格點', 'data-scope="pref"')}${chk('minimap', S.prefs.minimap, '小地圖', 'data-scope="pref"')}</div>
@@ -305,7 +307,8 @@
     }
     if (items.length > 1) {
       return `<h3>已選取 ${items.length} 個物件</h3>
-        <div class="field"><span>顏色</span>${swatches('')}</div>
+        <div class="field"><span>顏色（元件、導線、文字）</span>${swatches('')}</div>
+        ${items.some((x) => x.type === 'comp') ? `<div class="field"><span>元件的字的顏色（＝ 跟元件相同）</span>${swatches('', 'labelColor', true)}</div>` : ''}
         <div class="btns">${act('rotate', '旋轉')}${act('flipH', '翻轉')}${act('dup', '再製')}${act('del', '刪除', 'danger')}</div>
         <div class="btns">${act('copyImg', '複製選取範圍的圖片')}</div>`;
     }
@@ -319,7 +322,8 @@
         ${D.unit ? `<p class="muted">只填數字會自動加單位：10k → 10 k${D.unit}${D.unit === 'F' ? '、2.2u → 2.2 μF' : ''}</p>` : ''}
         <div class="checks">${chk('showValue', o.showValue !== false, '顯示數值')}</div>
         <div class="field"><span>方向</span><div class="btns">${act('rotateCCW', '↺')}${act('rotate', '↻')}${act('flipH', '左右翻')}${act('flipV', '上下翻')}</div></div>
-        <div class="field"><span>顏色</span>${swatches(o.color)}</div>
+        <div class="field"><span>元件顏色</span>${swatches(o.color)}</div>
+        <div class="field"><span>名稱／數值的字的顏色（＝ 跟元件相同）</span>${swatches(o.labelColor || '', 'labelColor', true)}</div>
         <div class="btns">${o.nameOff || o.valueOff ? act('resetLabels', '標籤回到預設位置') : ''}${act('dup', '再製')}${act('del', '刪除', 'danger')}</div>
         <p class="muted">${D.pins.length ? '端點：' + D.pins.map((p) => esc(p.n)).join('、') : ''}</p>`;
     }
@@ -329,6 +333,7 @@
         <p class="muted"><code>_</code> 下標、<code>^</code> 上標、<code>{ }</code> 包多個字，例如 <code>V_{out}</code></p>
         ${row('字級', num('size', o.size, 4, 200))}
         <div class="checks">${chk('bold', o.bold, '粗體')}${chk('italic', o.italic, '斜體')}</div>
+        ${row('字型', sel('font', o.font || '', [['', '跟隨圖面設定'], ...Object.entries(doc.FONT_NAMES)]))}
         ${row('對齊', sel('anchor', o.anchor, [['start', '靠左'], ['middle', '置中'], ['end', '靠右']]))}
         <div class="field"><span>顏色</span>${swatches(o.color)}</div>
         <div class="btns">${act('dup', '再製')}${act('del', '刪除', 'danger')}</div>`;
@@ -404,7 +409,7 @@
     });
     box.addEventListener('change', (e) => {
       const el = e.target;
-      if (el.matches('[data-color-input]')) return setColor(el.value);
+      if (el.matches('[data-color-input]')) return setColor(el.value, el.dataset.cf);
       if (el.dataset.p && !el.matches('[data-live],[data-scope="sheet"]')) applyProp(el, false);
     });
     box.addEventListener('keydown', (e) => {
@@ -413,16 +418,17 @@
     });
     box.addEventListener('click', (e) => {
       const c = e.target.closest('[data-color]');
-      if (c) return setColor(c.dataset.color);
+      if (c) return setColor(c.dataset.color, c.dataset.cf);
       const b = e.target.closest('[data-act]');
       if (b) ACTIONS[b.dataset.act].run();
     });
   }
-  function setColor(c) {
-    const items = doc.selected();
+  function setColor(c, field = 'color') {
+    let items = doc.selected();
+    if (field === 'labelColor') items = items.filter((o) => o.type === 'comp');   // 字的顏色只有元件有
     if (!items.length) return;
     doc.pushUndo();
-    items.forEach((o) => (o.color = c));
+    items.forEach((o) => (o[field] = c));
     doc.commit();
   }
 

@@ -3,13 +3,15 @@
  * 更新功能後，把 VERSION 改成新的號碼（例如 1.0.1），
  * 使用者下次打開時就會自動下載新版。
  * ===================================================================== */
-const VERSION = '1.10.3';
+const VERSION = '1.12.0';
 const CACHE = 'circuit-studio-' + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/components.js', 'js/components-more.js', 'js/geometry.js', 'js/state.js', 'js/render.js',
   'js/editor.js', 'js/export.js', 'js/ui.js', 'js/main.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+  'fonts/stix-two-text-latin-400-normal.woff2', 'fonts/stix-two-text-latin-400-italic.woff2',
+  'fonts/stix-two-text-latin-700-normal.woff2', 'fonts/stix-two-text-latin-700-italic.woff2',
 ];
 
 self.addEventListener('install', (e) => {

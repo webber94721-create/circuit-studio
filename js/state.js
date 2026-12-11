@@ -10,8 +10,8 @@
  *   sheets: [ { id, name, items: [...], wires: [...] } ]   // 每個分頁一張圖
  * }
  * items 裡的物件依 type 分四種：
- *   comp 元件 {id,type:'comp',kind,x,y,rot,flip,color,name,value,showName,showValue,nameOff,valueOff}
- *   text 文字 {id,type:'text',x,y,text,size,bold,italic,color,anchor}
+ *   comp 元件 {id,type:'comp',kind,x,y,rot,flip,color,labelColor 字的顏色（空白＝跟元件相同）,name,value,showName,showValue,nameOff,valueOff}
+ *   text 文字 {id,type:'text',x,y,text,size,bold,italic,color,anchor,font 字型（空白＝跟隨圖面）}
  *   rect 方框 {id,type:'rect',x,y,w,h,color,width,dash,fill}
  *   line 線條 {id,type:'line',pts:[a,b],color,width,dash,arrow:'none'|'end'|'both'}
  * wires 導線 {id,pts:[{x,y},...],color,w 線寬(0=跟隨圖面),dash 虛線}
@@ -35,10 +35,27 @@
     prefs: { grid: true, snap: true, library: true, inspector: true, closedCats: [], wheel: 'zoom', minimap: true },
   });
 
+  /* 字型清單：key → CSS 字型（找不到第一個就用下一個）
+   * stix 是 App 內建的字型檔（fonts/ 資料夾），所以每台裝置看起來都一樣；其他是電腦本身的字型 */
   const FONTS = {
     serif: 'Times New Roman, Times, serif',
+    stix: "'STIX Two Text', 'Times New Roman', serif",
+    cambria: 'Cambria Math, Cambria, Times New Roman, serif',
+    georgia: 'Georgia, serif',
+    palatino: 'Palatino Linotype, Palatino, Book Antiqua, serif',
+    garamond: 'Garamond, EB Garamond, serif',
     sans: 'Arial, Helvetica, sans-serif',
+    helvetica: 'Helvetica Neue, Helvetica, Arial, sans-serif',
+    calibri: 'Calibri, Carlito, Arial, sans-serif',
+    segoe: 'Segoe UI, -apple-system, Arial, sans-serif',
     kai: 'DFKai-SB, BiauKai, KaiTi, serif',
+    jhenghei: 'Microsoft JhengHei, PingFang TC, Noto Sans TC, sans-serif',
+    mono: 'Consolas, Menlo, Courier New, monospace',
+  };
+  const FONT_NAMES = {
+    serif: 'Times New Roman（論文常用）', stix: 'STIX Two（教科書數學斜體，內建）', cambria: 'Cambria Math', georgia: 'Georgia',
+    palatino: 'Palatino', garamond: 'Garamond', sans: 'Arial（Razavi 常用）', helvetica: 'Helvetica', calibri: 'Calibri',
+    segoe: 'Segoe UI', kai: '標楷體', jhenghei: '微軟正黑體', mono: 'Consolas（等寬）',
   };
 
   function defaultStyle() { return { lineWidth: 1.6, labelSize: 15, font: 'serif', dot: 3.2, labelBold: false, nameItalic: true, railDots: true, subUpright: false, symbols: 'default', autoUnit: true }; }
@@ -51,10 +68,10 @@
   };
 
   const doc = (App.doc = {
-    FONTS, PRESETS,
+    FONTS, FONT_NAMES, PRESETS,
     uid() { return 'o' + S.project.nid++; },
     style() { return (S.project && S.project.style) || defaultStyle(); },
-    font() { return FONTS[doc.style().font] || FONTS.serif; },
+    font(k) { return FONTS[k || doc.style().font] || FONTS.serif; },
     sheet() { return S.project.sheets.find((s) => s.id === S.sheetId) || S.project.sheets[0]; },
     view() { return S.views[S.sheetId] || (S.views[S.sheetId] = { tx: 200, ty: 150, s: 1.5 }); },
     find(id) { const sh = doc.sheet(); return sh.items.find((o) => o.id === id) || sh.wires.find((w) => w.id === id) || null; },
@@ -155,11 +172,12 @@
           if (!o || !take(o.id)) continue;
           if (o.type === 'comp' && App.COMPONENTS[o.kind]) items.push({
             id: o.id, type: 'comp', kind: o.kind, x: N(o.x), y: N(o.y), rot: ((N(o.rot) | 0) % 4 + 4) % 4, flip: !!o.flip,
-            color: okC(o.color), name: str(o.name, 80), value: str(o.value, 120),
+            color: okC(o.color), labelColor: /^#[0-9a-fA-F]{6}$/.test(o.labelColor) ? o.labelColor : '', name: str(o.name, 80), value: str(o.value, 120),
             showName: o.showName !== false, showValue: o.showValue !== false, nameOff: off(o.nameOff), valueOff: off(o.valueOff) });
           else if (o.type === 'text') items.push({
             id: o.id, type: 'text', x: N(o.x), y: N(o.y), text: str(o.text, 2000), size: App.geo.clamp(N(o.size, 16), 4, 200),
-            bold: !!o.bold, italic: !!o.italic, color: okC(o.color), anchor: ['start', 'middle', 'end'].includes(o.anchor) ? o.anchor : 'start' });
+            bold: !!o.bold, italic: !!o.italic, color: okC(o.color), anchor: ['start', 'middle', 'end'].includes(o.anchor) ? o.anchor : 'start',
+            font: FONTS[o.font] ? o.font : '' });
           else if (o.type === 'rect') items.push({
             id: o.id, type: 'rect', x: N(o.x), y: N(o.y), w: Math.max(4, N(o.w, 100)), h: Math.max(4, N(o.h, 60)),
             color: okC(o.color), width: App.geo.clamp(N(o.width, 1.6), 0.3, 10), dash: !!o.dash, fill: o.fill ? okC(o.fill, '#eef3ff') : '' });

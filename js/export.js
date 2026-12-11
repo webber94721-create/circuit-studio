@@ -98,6 +98,24 @@
    *         bg: 'white' 白底黑線 | 'clear' 透明黑線 | 'black' 黑底白線 | 'clearw' 透明白線 }
    *   （舊參數 transparent: true 等於 bg:'clear'）
    */
+  /* ---------- 內建字型：匯出圖片時把字型檔一起包進 SVG，圖片才會用到正確的字 ---------- */
+  const FONT_FILES = [
+    ['stix-two-text-latin-400-normal.woff2', 400, 'normal'], ['stix-two-text-latin-400-italic.woff2', 400, 'italic'],
+    ['stix-two-text-latin-700-normal.woff2', 700, 'normal'], ['stix-two-text-latin-700-italic.woff2', 700, 'italic'],
+  ];
+  let fontCSS = '';
+  async function loadFonts() {
+    try {
+      const parts = await Promise.all(FONT_FILES.map(async ([f, w, st]) => {
+        const buf = await (await fetch('fonts/' + f)).arrayBuffer();
+        let bin = ''; const u = new Uint8Array(buf);
+        for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+        return `@font-face{font-family:'STIX Two Text';src:url(data:font/woff2;base64,${btoa(bin)}) format('woff2');font-weight:${w};font-style:${st}}`;
+      }));
+      fontCSS = parts.join('');
+    } catch (e) { fontCSS = ''; /* 直接雙擊 index.html 開啟時讀不到字型檔，匯出會改用 Times New Roman */ }
+  }
+
   function buildSVG(opts = {}) {
     const sh = doc.sheet();
     const only = opts.selection && S.sel.size ? new Set(S.sel) : null;
@@ -116,7 +134,8 @@
     const p = opts.pad ?? 16;
     const x = Math.floor(b.x - p), y = Math.floor(b.y - p), w = Math.ceil(b.width + 2 * p), h = Math.ceil(b.height + 2 * p);
     const bg = bgMode === 'clear' || bgMode === 'clearw' ? '' : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${dark ? '#000000' : '#ffffff'}"/>`;
-    return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${bg}${inner}</svg>`, w, h };
+    const defs = fontCSS && inner.includes('STIX Two Text') ? `<defs><style>${fontCSS}</style></defs>` : '';
+    return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${defs}${bg}${inner}</svg>`, w, h };
   }
 
   function toPNG(o, scale) {
@@ -194,5 +213,6 @@
     return lines.join('\n');
   }
 
-  Object.assign(io, { saveBlob, save, open, loadText, buildSVG, toPNG, copyImage, netlist, stamp, baseName, projectJSON });
+  loadFonts();
+  Object.assign(io, { loadFonts, saveBlob, save, open, loadText, buildSVG, toPNG, copyImage, netlist, stamp, baseName, projectJSON });
 })();

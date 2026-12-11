@@ -276,7 +276,35 @@
   /* ---------- 屬性面板 ---------- */
   let inspSig = '', editUndo = false;
   /** 顏色選擇列；field 是要改的欄位（color 元件本身、labelColor 元件的字），same 代表多一個「跟元件相同」按鈕 */
-  const swatches = (cur, field = 'color', same) => `<div class="sws">${same ? `<button class="sw same${!cur ? ' on' : ''}" data-color="" data-cf="${field}" title="跟元件相同" aria-label="跟元件相同">=</button>` : ''}${COLORS.map((c) => `<button class="sw${c === cur ? ' on' : ''}" data-color="${c}" data-cf="${field}" style="--c:${c}" aria-label="顏色 ${c}"></button>`).join('')}<label class="sw custom" title="自訂顏色"><input type="color" data-color-input data-cf="${field}" value="${cur && /^#/.test(cur) ? cur : '#111111'}"></label></div>`;
+  /**
+   * 色號解析：#2EB7F8、2EB7F8、#2BF、rgb(46,183,248)、46,183,248、46 183 248 都可以
+   * 回傳 '#RRGGBB'（大寫），看不懂就回傳 null
+   */
+  function parseColor(str) {
+    let s = String(str || '').trim();
+    let m = /^#?([0-9a-f]{6})$/i.exec(s);
+    if (m) return '#' + m[1].toUpperCase();
+    m = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(s);
+    if (m) return ('#' + m[1] + m[1] + m[2] + m[2] + m[3] + m[3]).toUpperCase();
+    m = /^(?:rgba?\s*\()?\s*(\d{1,3})\s*[,，\s]\s*(\d{1,3})\s*[,，\s]\s*(\d{1,3})\s*(?:[,，\s]\s*[\d.]+\s*)?\)?$/i.exec(s);
+    if (m && [m[1], m[2], m[3]].every((v) => +v <= 255))
+      return '#' + [m[1], m[2], m[3]].map((v) => (+v).toString(16).padStart(2, '0')).join('').toUpperCase();
+    return null;
+  }
+  const toRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ');
+  const sameC = (a, b) => !!a && !!b && a.toUpperCase() === b.toUpperCase();
+  /** 把顏色存進「我的顏色」（重複的不會再存一次） */
+  function rememberColor(c) {
+    const l = S.prefs.customColors;
+    if (l.some((x) => sameC(x, c))) return;
+    l.push(c.toUpperCase());
+    if (l.length > 30) l.shift();
+    doc.savePrefs();
+  }
+
+  /** 顏色選擇列；field 是要改的欄位（color 元件本身、labelColor 元件的字），same 代表多一個「跟元件相同」按鈕 */
+  const swatches = (cur, field = 'color', same) => `<div class="sws">${same ? `<button class="sw same${!cur ? ' on' : ''}" data-color="" data-cf="${field}" title="跟元件相同" aria-label="跟元件相同">=</button>` : ''}${COLORS.map((c) => `<button class="sw${sameC(c, cur) ? ' on' : ''}" data-color="${c}" data-cf="${field}" style="--c:${c}" aria-label="顏色 ${c}"></button>`).join('')}${S.prefs.customColors.map((c) => `<button class="sw mine${sameC(c, cur) ? ' on' : ''}" data-color="${c}" data-cf="${field}" style="--c:${c}" title="${c}（我的顏色）" aria-label="我的顏色 ${c}"></button>`).join('')}<label class="sw custom" title="用調色盤選顏色"><input type="color" data-color-input data-cf="${field}" value="${cur && /^#/.test(cur) ? cur : '#111111'}"></label></div>
+    <div class="hexrow"><input class="hexin" data-hex-for="${field}" value="${cur && /^#/.test(cur) ? cur.toUpperCase() : ''}" placeholder="#2EB7F8 或 46,183,248" spellcheck="false" autocomplete="off"><button class="ib" data-hex-apply="${field}">套用</button></div>`;
   const row = (label, ctl) => `<label class="row"><span>${label}</span>${ctl}</label>`;
   const inp = (p, v, extra = '') => `<input data-p="${p}" value="${esc(v ?? '')}" ${extra}>`;
   const num = (p, v, min, max, step = 1, scope = '') => `<input type="number" data-p="${p}" data-t="num" ${scope} value="${v}" min="${min}" max="${max}" step="${step}">`;
@@ -303,6 +331,9 @@
         <div class="checks">${chk('grid', S.prefs.grid, '顯示格點', 'data-scope="pref"')}${chk('snap', S.prefs.snap, '對齊格點', 'data-scope="pref"')}${chk('minimap', S.prefs.minimap, '小地圖', 'data-scope="pref"')}</div>
         ${row('滑鼠滾輪', sel('wheel', S.prefs.wheel, [['zoom', '縮放'], ['pan', '上下平移（Ctrl＋滾輪縮放）']], 'data-scope="pref"'))}
         <p class="muted">${nc} 個元件 · ${sh.wires.length} 條導線</p>
+        <h3>我的顏色</h3>
+        <div class="mycolors">${S.prefs.customColors.length ? S.prefs.customColors.map((c) => `<div class="myc"><i style="background:${c}"></i><span>${c}<small>rgb(${toRGB(c)})</small></span><button class="ib" data-del-color="${c}" aria-label="刪除 ${c}">刪除</button></div>`).join('') : '<p class="muted">還沒有。輸入色號按「加入」，或在任何物件的顏色欄輸入色號套用，都會自動記下來。</p>'}</div>
+        <div class="hexrow"><input class="hexin" data-hex-for="__palette" placeholder="#2EB7F8 或 rgb(46,183,248)" spellcheck="false" autocomplete="off"><button class="ib" data-hex-apply="__palette">加入</button></div>
         <h3>小提示</h3>
         <ul class="tips"><li>從左邊元件庫點一下，再點畫布放置</li><li>導線模式：點端點開始，點到另一個端點自動結束</li><li>文字輸入 <code>V_{DD}</code> 變下標、<code>x^2</code> 變上標</li><li>拖空白處框選，空白鍵＋拖曳平移</li></ul>`;
     }
@@ -418,19 +449,39 @@
     });
     box.addEventListener('change', (e) => {
       const el = e.target;
-      if (el.matches('[data-color-input]')) return setColor(el.value, el.dataset.cf);
+      if (el.matches('[data-color-input]')) { rememberColor(el.value); return setColor(el.value.toUpperCase(), el.dataset.cf); }
       if (el.dataset.p && !el.matches('[data-live],[data-scope="sheet"]')) applyProp(el, false);
     });
     box.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.matches('.hexin')) { e.preventDefault(); return applyHex(e.target.dataset.hexFor); }
       // Enter 完成輸入；文字框裡 Shift+Enter 才換行
       if (e.key === 'Enter' && !(e.shiftKey && e.target.tagName === 'TEXTAREA')) { e.preventDefault(); e.target.blur(); }
     });
     box.addEventListener('click', (e) => {
+      const h = e.target.closest('[data-hex-apply]');
+      if (h) return applyHex(h.dataset.hexApply);
+      const d = e.target.closest('[data-del-color]');
+      if (d) {
+        S.prefs.customColors = S.prefs.customColors.filter((x) => !sameC(x, d.dataset.delColor));
+        doc.savePrefs(); toast('已刪除 ' + d.dataset.delColor); return renderInspector(true);
+      }
       const c = e.target.closest('[data-color]');
       if (c) return setColor(c.dataset.color, c.dataset.cf);
       const b = e.target.closest('[data-act]');
       if (b) ACTIONS[b.dataset.act].run();
     });
+  }
+  /** 輸入色號後按「套用」或「加入」 */
+  function applyHex(field) {
+    const el = $(`#inspBody .hexin[data-hex-for="${field}"]`);
+    if (!el) return;
+    const c = parseColor(el.value);
+    if (!c) return toast('看不懂這個色號，請輸入像 #2EB7F8 或 46,183,248');
+    el.blur();
+    rememberColor(c);
+    if (field === '__palette') { toast('已加入 ' + c); return renderInspector(true); }
+    setColor(c, field);
+    toast('已套用 ' + c + '，也記在「我的顏色」');
   }
   function setColor(c, field = 'color') {
     let items = doc.selected();

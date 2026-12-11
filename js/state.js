@@ -32,7 +32,7 @@
     fileHandle: null,     // 瀏覽器支援時，記住存檔的位置
     fileName: '未命名',
     dirty: false,
-    prefs: { grid: true, snap: true, library: true, inspector: true, closedCats: [], wheel: 'zoom', minimap: true },
+    prefs: { grid: true, snap: true, library: true, inspector: true, closedCats: [], wheel: 'zoom', minimap: true, customColors: [] },
   });
 
   /* 字型清單：key → CSS 字型（找不到第一個就用下一個）
@@ -133,6 +133,9 @@
     loadPrefs() {
       try { const p = JSON.parse(localStorage.getItem(PREFS)); if (p) Object.assign(S.prefs, p); } catch (e) {}
       if (!Array.isArray(S.prefs.closedCats)) S.prefs.closedCats = [];
+      // 我的顏色：只留合法的色號，最多 30 個
+      S.prefs.customColors = (Array.isArray(S.prefs.customColors) ? S.prefs.customColors : [])
+        .filter((c) => /^#[0-9A-F]{6}$/.test(c)).slice(0, 30);
     },
 
     /** 開檔時檢查資料，壞掉或可疑的值一律換成安全的預設值 */

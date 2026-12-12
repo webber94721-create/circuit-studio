@@ -28,13 +28,96 @@
     return `<g transform="translate(${c.x} ${c.y}) rotate(${(c.rot || 0) * 90}) scale(${c.flip ? -1 : 1} 1)" color="${c.color}" stroke="currentColor" fill="none" stroke-width="${lw}" stroke-linejoin="round" stroke-linecap="round"${extra}>${symbolOf(D)}</g>`;
   }
 
-  /** 一段文字（可多行） */
-  /** subStyle：這段文字自己的下標設定（'' 跟隨圖面、'italic'、'upright'） */
+  /* ---------- 分數：\frac{分子}{分母}、\pfrac{分子}{分母}（外面加大括號） ---------- */
+
+  /** 把一行文字拆成「一般文字」和「分數」 */
+  function splitFrac(line) {
+    const out = [];
+    let i = 0, buf = '';
+    const group = (j) => {              // 讀 {…}，支援巢狀大括號
+      if (line[j] !== '{') return null;
+      let d = 0, k = j;
+      for (; k < line.length; k++) { if (line[k] === '{') d++; else if (line[k] === '}' && --d === 0) break; }
+      return k < line.length ? [line.slice(j + 1, k), k + 1] : null;
+    };
+    while (i < line.length) {
+      const m = /^\\(p?)frac/.exec(line.slice(i));
+      if (m) {
+        const a = group(i + m[0].length), b = a && group(a[1]);
+        if (a && b) {
+          if (buf) out.push({ t: buf }); buf = '';
+          out.push({ num: a[0], den: b[0], paren: !!m[1] });
+          i = b[1]; continue;
+        }
+      }
+      buf += line[i++];
+    }
+    if (buf) out.push({ t: buf });
+    return out;
+  }
+
+  /** 用畫布量文字寬度（含上下標） */
+  const mctx = document.createElement('canvas').getContext('2d');
+  function measure(s, z, italic, bold, font) {
+    let w = 0;
+    for (const [t, m] of App.geo.textSegs(s)) {
+      mctx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${m ? z * 0.68 : z}px ${font}`;
+      w += mctx.measureText(t).width;
+    }
+    return w;
+  }
+
+  /** 含分數的一行：每一塊分開排 */
+  function fracLineSVG(x, y, line, z, color, anchor, italic, bold, font, subMode) {
+    const fz = z * 0.78, gap = z * 0.12, pw = z * 0.32;
+    const parts = splitFrac(line).map((p) => {
+      if (p.t !== undefined) return { ...p, w: measure(p.t, z, italic, bold, font) };
+      const inner = Math.max(measure(p.num, fz, italic, bold, font), measure(p.den, fz, italic, bold, font)) + z * 0.2;
+      return { ...p, inner, w: inner + (p.paren ? pw * 2 : 0) + gap * 2 };
+    });
+    const W = parts.reduce((a, p) => a + p.w, 0);
+    let cx = anchor === 'middle' ? x - W / 2 : anchor === 'end' ? x - W : x;
+    const st = `font-family="${font}" fill="${color}"${italic ? ' font-style="italic"' : ''}${bold ? ' font-weight="bold"' : ''}`;
+    const f2 = (v) => +v.toFixed(2);
+    let h = '';
+    for (const p of parts) {
+      if (p.t !== undefined) {
+        h += `<text x="${f2(cx)}" y="${f2(y)}" font-size="${z}" ${st}>${richSVG(p.t, z, subMode)}</text>`;
+      } else {
+        let lx = cx + gap;
+        // 分子有下標時要抬高一點，免得下標碰到分數線
+        const bar = y - z * 0.3, sw = Math.max(0.8, z * 0.065);
+        const numBase = bar - (/_/.test(p.num) ? fz * 0.48 : fz * 0.22), denBase = bar + fz * 0.9;
+        const top = numBase - fz * 0.85, bot = denBase + fz * (/_/.test(p.den) ? 0.45 : 0.25);
+        if (p.paren) {   // 左括號：一段弧線
+          h += `<path d="M${f2(lx + pw * 0.8)} ${f2(top)}Q${f2(lx)} ${f2((top + bot) / 2)} ${f2(lx + pw * 0.8)} ${f2(bot)}" fill="none" stroke="${color}" stroke-width="${f2(sw)}" stroke-linecap="round"/>`;
+          lx += pw;
+        }
+        const mid = lx + p.inner / 2;
+        h += `<text x="${f2(mid)}" y="${f2(numBase)}" font-size="${f2(fz)}" text-anchor="middle" ${st}>${richSVG(p.num, fz, subMode)}</text>`;
+        h += `<line x1="${f2(lx + z * 0.05)}" y1="${f2(bar)}" x2="${f2(lx + p.inner - z * 0.05)}" y2="${f2(bar)}" stroke="${color}" stroke-width="${f2(sw)}"/>`;
+        h += `<text x="${f2(mid)}" y="${f2(denBase)}" font-size="${f2(fz)}" text-anchor="middle" ${st}>${richSVG(p.den, fz, subMode)}</text>`;
+        if (p.paren) {   // 右括號
+          const rx = lx + p.inner;   // 和左括號同高
+          h += `<path d="M${f2(rx + pw * 0.2)} ${f2(top)}Q${f2(rx + pw)} ${f2((top + bot) / 2)} ${f2(rx + pw * 0.2)} ${f2(bot)}" fill="none" stroke="${color}" stroke-width="${f2(sw)}" stroke-linecap="round"/>`;
+        }
+      }
+      cx += p.w;
+    }
+    return h;
+  }
+
+  /** 一段文字（可多行）；subStyle：這段文字自己的下標設定（'' 跟隨圖面、'italic'、'upright'） */
   function textSVG(x, y, text, z, color, anchor, italic, bold, font, subStyle) {
     const subMode = subStyle || (App.doc.style().subUpright ? 'upright' : '');
-    return String(text).split('\n').map((line, i) =>
-      `<text x="${x}" y="${+(y + i * z * 1.25).toFixed(2)}" font-family="${font}" font-size="${z}" fill="${color}" text-anchor="${anchor}"${italic ? ' font-style="italic"' : ''}${bold ? ' font-weight="bold"' : ''}>${richSVG(line, z, subMode)}</text>`
-    ).join('');
+    let yy = y;
+    return String(text).split('\n').map((line, i) => {
+      const hasFrac = /\\p?frac\{/.test(line);
+      if (i) yy += z * (hasFrac ? 1.9 : 1.25);
+      return hasFrac
+        ? fracLineSVG(x, yy, line, z, color, anchor, italic, bold, font, subMode)
+        : `<text x="${x}" y="${+yy.toFixed(2)}" font-family="${font}" font-size="${z}" fill="${color}" text-anchor="${anchor}"${italic ? ' font-style="italic"' : ''}${bold ? ' font-weight="bold"' : ''}>${richSVG(line, z, subMode)}</text>`;
+    }).join('');
   }
 
   /**

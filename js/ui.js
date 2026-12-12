@@ -307,6 +307,13 @@
     <div class="hexrow"><input class="hexin" data-hex-for="${field}" value="${cur && /^#/.test(cur) ? cur.toUpperCase() : ''}" placeholder="#2EB7F8 或 46,183,248" spellcheck="false" autocomplete="off"><button class="ib" data-hex-apply="${field}">套用</button></div>`;
   const row = (label, ctl) => `<label class="row"><span>${label}</span>${ctl}</label>`;
   const inp = (p, v, extra = '') => `<input data-p="${p}" value="${esc(v ?? '')}" ${extra}>`;
+  /** 插入符號的小按鈕列（分數、括號分數、下標、上標） */
+  const insBar = (p) => `<div class="insbar">
+      <button type="button" data-ins="frac" data-for="${p}" title="插入分數 \\frac{}{}（先選字就會變成分子）"><span class="fr"><i>a</i><i>b</i></span>分數</button>
+      <button type="button" data-ins="pfrac" data-for="${p}" title="插入括號分數 \\pfrac{}{}"><span class="pr">(</span><span class="fr"><i>a</i><i>b</i></span><span class="pr">)</span>括號分數</button>
+      <button type="button" data-ins="sub" data-for="${p}" title="插入下標 _{}">x<sub>n</sub> 下標</button>
+      <button type="button" data-ins="sup" data-for="${p}" title="插入上標 ^{}">x<sup>n</sup> 上標</button>
+    </div>`;
   const num = (p, v, min, max, step = 1, scope = '') => `<input type="number" data-p="${p}" data-t="num" ${scope} value="${v}" min="${min}" max="${max}" step="${step}">`;
   const chk = (p, v, label, scope = '') => `<label class="chk"><input type="checkbox" data-p="${p}" data-t="bool" ${scope}${v ? ' checked' : ''}><span>${label}</span></label>`;
   const sel = (p, v, opts, scope = '') => `<select data-p="${p}" ${scope}>${opts.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -350,8 +357,10 @@
       const D = App.COMPONENTS[o.kind];
       return `<h3>${esc(D.name)}</h3>
         ${row('名稱', inp('name', o.name, 'data-live placeholder="例如 M_1、R_{D}"'))}
+        ${insBar('name')}
         <div class="checks">${chk('showName', o.showName !== false, '顯示名稱')}</div>
         ${row('數值', inp('value', o.value, 'data-live placeholder="例如 10k、2.2u、W/L=10/1"'))}
+        ${insBar('value')}
         ${D.unit ? `<p class="muted">只填數字會自動加單位：10k → 10 k${D.unit}${D.unit === 'F' ? '、2.2u → 2.2 μF' : ''}</p>` : ''}
         <div class="checks">${chk('showValue', o.showValue !== false, '顯示數值')}</div>
         <div class="field"><span>方向</span><div class="btns">${act('rotateCCW', '↺')}${act('rotate', '↻')}${act('flipH', '左右翻')}${act('flipV', '上下翻')}</div></div>
@@ -365,7 +374,9 @@
     if (o.type === 'text') {
       return `<h3>文字</h3>
         <label class="row col"><span>內容（Shift+Enter 換行）</span><textarea data-p="text" data-live rows="3">${esc(o.text)}</textarea></label>
-        <p class="muted"><code>_</code> 下標、<code>^</code> 上標、<code>{ }</code> 包多個字，例如 <code>V_{out}</code></p>
+        ${insBar('text')}
+        <p class="muted"><code>_</code> 下標、<code>^</code> 上標、<code>{ }</code> 包多個字，例如 <code>V_{out}</code><br>
+        分數：<code>\\frac{W_2}{L}</code>；加括號：<code>\\pfrac{W_2}{L}</code>；按 Tab 從分子跳到分母</p>
         ${row('字級', num('size', o.size, 4, 200))}
         <div class="checks">${chk('bold', o.bold, '粗體')}${chk('italic', o.italic, '斜體')}</div>
         ${row('字型', sel('font', o.font || '', [['', '跟隨圖面設定'], ...Object.entries(doc.FONT_NAMES)]))}
@@ -439,8 +450,40 @@
     else doc.commit();
   }
 
+  /** 在輸入框的游標位置插入語法；有選字時把選的字放進第一個括號 */
+  const INS = { frac: ['\\frac{', '}{}'], pfrac: ['\\pfrac{', '}{}'], sub: ['_{', '}'], sup: ['^{', '}'] };
+  function insertSyntax(el, kind) {
+    const [a, b] = INS[kind];
+    if (document.activeElement !== el) el.focus();          // 會觸發 focusin 存一次復原
+    const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? s;
+    const sel = el.value.slice(s, e);
+    el.value = el.value.slice(0, s) + a + sel + b + el.value.slice(e);
+    // 沒選字：游標放在第一個 { } 裡；有選字（分數）：游標放到分母
+    const pos = sel && b.startsWith('}{') ? s + a.length + sel.length + 2 : s + a.length + sel.length;
+    el.setSelectionRange(pos, pos);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   function bindInspector() {
     const box = $('#inspBody');
+    // 按鈕按下時不要搶走輸入框的游標
+    box.addEventListener('mousedown', (e) => { if (e.target.closest('[data-ins]')) e.preventDefault(); });
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ins]');
+      if (!b) return;
+      const el = box.querySelector(`[data-p="${b.dataset.for}"]:not([data-scope])`);
+      if (el) insertSyntax(el, b.dataset.ins);
+    });
+    // 在分子裡按 Tab → 跳到分母
+    box.addEventListener('keydown', (e) => {
+      const el = e.target;
+      if (e.key !== 'Tab' || e.shiftKey || !el.matches('[data-p="text"],[data-p="name"],[data-p="value"]')) return;
+      const i = el.value.indexOf('}{', el.selectionStart);
+      const before = el.value.slice(0, el.selectionStart);
+      if (i < 0 || !/\\p?frac\{[^{}]*$/.test(before + el.value.slice(el.selectionStart, i))) return;
+      e.preventDefault();
+      el.setSelectionRange(i + 2, i + 2);
+    });
     box.addEventListener('focusin', (e) => { if (e.target.matches('[data-live],[data-scope="sheet"]')) { doc.pushUndo(); editUndo = true; } });
     box.addEventListener('focusout', () => { editUndo = false; refreshChrome(); });
     box.addEventListener('input', (e) => {

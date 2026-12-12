@@ -85,6 +85,8 @@
 
   /** 估計文字寬度（中文字算比較寬） */
   function textWidth(s, z) {
+    // 分數：寬度算分子分母較長的那個（\pfrac 多算括號）
+    s = String(s).replace(/\\(p?)frac\{([^{}]*)\}\{([^{}]*)\}/g, (_, p, a, b) => (a.length > b.length ? a : b) + (p ? '()' : ''));
     return textSegs(s).reduce((a, [t, m]) =>
       a + [...t].reduce((b, ch) => b + (/[^\x00-\xff]/.test(ch) ? 1.0 : 0.55), 0) * (m ? 0.68 : 1), 0) * z;
   }
@@ -94,7 +96,9 @@
     const lines = String(s).split('\n');
     const w = Math.max(z * 0.5, ...lines.map((l) => textWidth(l, z)));
     const x1 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
-    return { x1, y1: y - z * 0.85, x2: x1 + w, y2: y + z * 0.3 + (lines.length - 1) * z * 1.25 };
+    const fr = (l) => /\\p?frac\{/.test(l);
+    const extra = lines.slice(1).reduce((a, l) => a + z * (fr(l) ? 1.9 : 1.25), 0);
+    return { x1, y1: y - z * (fr(lines[0]) ? 1.25 : 0.85), x2: x1 + w, y2: y + z * (fr(lines[lines.length - 1]) ? 0.8 : 0.3) + extra };
   }
 
   /* ---------- 數值自動補單位 ----------

@@ -91,14 +91,17 @@
       a + [...t].reduce((b, ch) => b + (/[^\x00-\xff]/.test(ch) ? 1.0 : 0.55), 0) * (m ? 0.68 : 1), 0) * z;
   }
 
-  /** 文字的外框（多行用 \n 分隔） */
+  /** 文字的外框（多行用 \n 分隔）；有分數、根號的行用實際排版量 */
   function textBox(x, y, s, z, anchor) {
-    const lines = String(s).split('\n');
-    const w = Math.max(z * 0.5, ...lines.map((l) => textWidth(l, z)));
+    const R = App.render;
+    const ms = String(s).split('\n').map((l) => R && R.isMath(l)
+      ? (({ w, asc, desc }) => ({ w, asc: Math.max(asc, z * 0.85), desc: Math.max(desc, z * 0.3) }))(R.mathMetrics(l, z))
+      : { w: textWidth(l, z), asc: z * 0.85, desc: z * 0.3 });
+    const w = Math.max(z * 0.5, ...ms.map((m) => m.w));
     const x1 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
-    const fr = (l) => /\\p?frac\{/.test(l);
-    const extra = lines.slice(1).reduce((a, l) => a + z * (fr(l) ? 1.9 : 1.25), 0);
-    return { x1, y1: y - z * (fr(lines[0]) ? 1.25 : 0.85), x2: x1 + w, y2: y + z * (fr(lines[lines.length - 1]) ? 0.8 : 0.3) + extra };
+    let yy = y;
+    for (let i = 1; i < ms.length; i++) yy += Math.max(z * 1.25, ms[i - 1].desc + ms[i].asc + z * 0.1);
+    return { x1, y1: y - ms[0].asc, x2: x1 + w, y2: yy + ms[ms.length - 1].desc };
   }
 
   /* ---------- 數值自動補單位 ----------

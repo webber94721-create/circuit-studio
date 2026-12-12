@@ -311,6 +311,8 @@
   const insBar = (p) => `<div class="insbar">
       <button type="button" data-ins="frac" data-for="${p}" title="插入分數 \\frac{}{}（先選字就會變成分子）"><span class="fr"><i>a</i><i>b</i></span>分數</button>
       <button type="button" data-ins="pfrac" data-for="${p}" title="插入括號分數 \\pfrac{}{}"><span class="pr">(</span><span class="fr"><i>a</i><i>b</i></span><span class="pr">)</span>括號分數</button>
+      <button type="button" data-ins="sqrt" data-for="${p}" title="插入根號 \\sqrt{}（先選字就會放進根號）">√‾ 根號</button>
+      <button type="button" data-ins="paren" data-for="${p}" title="插入會跟著內容長高的括號 \\paren{}">( ) 大括號</button>
       <button type="button" data-ins="sub" data-for="${p}" title="插入下標 _{}">x<sub>n</sub> 下標</button>
       <button type="button" data-ins="sup" data-for="${p}" title="插入上標 ^{}">x<sup>n</sup> 上標</button>
     </div>`;
@@ -376,7 +378,8 @@
         <label class="row col"><span>內容（Shift+Enter 換行）</span><textarea data-p="text" data-live rows="3">${esc(o.text)}</textarea></label>
         ${insBar('text')}
         <p class="muted"><code>_</code> 下標、<code>^</code> 上標、<code>{ }</code> 包多個字，例如 <code>V_{out}</code><br>
-        分數：<code>\\frac{W_2}{L}</code>；加括號：<code>\\pfrac{W_2}{L}</code>；按 Tab 從分子跳到分母</p>
+        分數：<code>\\frac{W_2}{L}</code>；加括號：<code>\\pfrac{W_2}{L}</code>；按 Tab 從分子跳到分母<br>
+        根號 <code>\\sqrt{x}</code>、大括號 <code>\\paren{x}</code>，可以互相包；<code>k'_n</code> 撇號和下標會上下疊</p>
         ${row('字級', num('size', o.size, 4, 200))}
         <div class="checks">${chk('bold', o.bold, '粗體')}${chk('italic', o.italic, '斜體')}</div>
         ${row('字型', sel('font', o.font || '', [['', '跟隨圖面設定'], ...Object.entries(doc.FONT_NAMES)]))}
@@ -451,7 +454,7 @@
   }
 
   /** 在輸入框的游標位置插入語法；有選字時把選的字放進第一個括號 */
-  const INS = { frac: ['\\frac{', '}{}'], pfrac: ['\\pfrac{', '}{}'], sub: ['_{', '}'], sup: ['^{', '}'] };
+  const INS = { frac: ['\\frac{', '}{}'], pfrac: ['\\pfrac{', '}{}'], sub: ['_{', '}'], sup: ['^{', '}'], sqrt: ['\\sqrt{', '}'], paren: ['\\paren{', '}'] };
   function insertSyntax(el, kind) {
     const [a, b] = INS[kind];
     if (document.activeElement !== el) el.focus();          // 會觸發 focusin 存一次復原

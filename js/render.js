@@ -28,95 +28,190 @@
     return `<g transform="translate(${c.x} ${c.y}) rotate(${(c.rot || 0) * 90}) scale(${c.flip ? -1 : 1} 1)" color="${c.color}" stroke="currentColor" fill="none" stroke-width="${lw}" stroke-linejoin="round" stroke-linecap="round"${extra}>${symbolOf(D)}</g>`;
   }
 
-  /* ---------- 分數：\frac{分子}{分母}、\pfrac{分子}{分母}（外面加大括號） ---------- */
+  /* ---------- 數學排版：分數、根號、括號、上下標疊在一起 ----------
+   * \frac{a}{b}   分數        \pfrac{a}{b}  分數外加括號
+   * \sqrt{x}      根號        \paren{x}     依內容長高的括號
+   * x^a_b / x_b^a 上下標疊在一起；k'_n 的撇號會自動放到上標
+   * 這些可以互相包，例如 \sqrt{I/\paren{k'_n\frac{W}{L}}}
+   */
+  const MATH_RE = /\\(p?frac|sqrt|paren)\{|'_|\^(\{[^{}]*\}|[^{\\])_|_(\{[^{}]*\}|[^{\\])\^/;
+  const isMath = (line) => MATH_RE.test(line);
 
-  /** 把一行文字拆成「一般文字」和「分數」 */
-  function splitFrac(line) {
-    const out = [];
-    let i = 0, buf = '';
-    const group = (j) => {              // 讀 {…}，支援巢狀大括號
-      if (line[j] !== '{') return null;
-      let d = 0, k = j;
-      for (; k < line.length; k++) { if (line[k] === '{') d++; else if (line[k] === '}' && --d === 0) break; }
-      return k < line.length ? [line.slice(j + 1, k), k + 1] : null;
-    };
-    while (i < line.length) {
-      const m = /^\\(p?)frac/.exec(line.slice(i));
-      if (m) {
-        const a = group(i + m[0].length), b = a && group(a[1]);
-        if (a && b) {
-          if (buf) out.push({ t: buf }); buf = '';
-          out.push({ num: a[0], den: b[0], paren: !!m[1] });
-          i = b[1]; continue;
-        }
-      }
-      buf += line[i++];
+  /** 把字串拆成節點樹 */
+  function parseMath(s) {
+    let i = 0;
+    function group() {          // 讀 {…}，回傳裡面的節點
+      if (s[i] !== '{') return null;
+      i++;
+      const out = list('}');
+      if (s[i] === '}') i++;
+      return out;
     }
-    if (buf) out.push({ t: buf });
-    return out;
+    function scriptArg() {      // _ 或 ^ 後面：{…} 或單一字
+      if (s[i] === '{') return group();
+      if (s[i] === '\\') { const n = command(); if (n) return [n]; }
+      return i < s.length ? [{ t: 'txt', s: s[i++] }] : [];
+    }
+    function command() {        // \frac \pfrac \sqrt \paren
+      const m = /^\\(pfrac|frac|sqrt|paren)(?=\{)/.exec(s.slice(i));
+      if (!m) return null;
+      const save = i;
+      i += m[0].length;
+      const a = group();
+      if (m[1] === 'sqrt' || m[1] === 'paren') return { t: m[1], a };
+      const b = s[i] === '{' ? group() : null;
+      if (!b) { i = save; return null; }
+      return m[1] === 'pfrac' ? { t: 'paren', a: [{ t: 'frac', a, b }] } : { t: 'frac', a, b };
+    }
+    function list(end) {
+      const out = [];
+      let buf = '';
+      const flush = () => { if (buf) out.push({ t: 'txt', s: buf }); buf = ''; };
+      while (i < s.length && s[i] !== end) {
+        const c = s[i];
+        if (c === '\\' && (s[i + 1] === '_' || s[i + 1] === '^' || s[i + 1] === '{' || s[i + 1] === '}')) { buf += s[i + 1]; i += 2; continue; }
+        if (c === '\\') { const n = command(); if (n) { flush(); out.push(n); continue; } }
+        if ((c === '_' || c === '^') && i + 1 < s.length) {
+          // 上下標只接在前一個「字」或前一個節點後面
+          let base;
+          if (buf) {
+            if (c === '_' && buf.endsWith("'") && buf.length > 1) {   // k'_n：撇號變上標
+              const last = buf.slice(-2, -1);
+              buf = buf.slice(0, -2); flush();
+              base = { t: 'sc', base: [{ t: 'txt', s: last }], sup: [{ t: 'txt', s: '′' }] };
+            } else {
+              const last = buf.slice(-1);
+              buf = buf.slice(0, -1); flush();
+              base = { t: 'sc', base: [{ t: 'txt', s: last }] };
+            }
+          } else {
+            const prev = out.pop();
+            base = prev && prev.t === 'sc' && !prev[c === '_' ? 'sub' : 'sup'] ? prev : { t: 'sc', base: prev ? [prev] : [] };
+          }
+          i++;
+          base[c === '_' ? 'sub' : 'sup'] = scriptArg();
+          out.push(base);
+          continue;
+        }
+        buf += c; i++;
+      }
+      flush();
+      return out;
+    }
+    return list(null);
   }
 
-  /** 用畫布量文字寬度（含上下標） */
+  /** 用畫布量文字寬度 */
   const mctx = document.createElement('canvas').getContext('2d');
-  function measure(s, z, italic, bold, font) {
-    let w = 0;
-    for (const [t, m] of App.geo.textSegs(s)) {
-      mctx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${m ? z * 0.68 : z}px ${font}`;
-      w += mctx.measureText(t).width;
-    }
-    return w;
+  const f2 = (v) => +v.toFixed(2);
+
+  /**
+   * 排版：回傳 { w, asc, desc, svg(x, y) }，y 是基線
+   * ctx = { z: 這層字級, z0: 最外層字級, italic, bold, font, color, subMode, script: 是否在上下標裡 }
+   */
+  function layout(nodes, ctx) {
+    const boxes = nodes.map((n) => box(n, ctx));
+    let w = 0, asc = ctx.z * 0.72, desc = ctx.z * 0.22;
+    for (const b of boxes) { w += b.w; asc = Math.max(asc, b.asc); desc = Math.max(desc, b.desc); }
+    return {
+      w, asc, desc,
+      svg(x, y) { let h = '', cx = x; for (const b of boxes) { h += b.svg(cx, y); cx += b.w; } return h; },
+    };
   }
 
-  /** 含分數的一行：每一塊分開排 */
-  function fracLineSVG(x, y, line, z, color, anchor, italic, bold, font, subMode) {
-    const fz = z * 0.78, gap = z * 0.12, pw = z * 0.32;
-    const parts = splitFrac(line).map((p) => {
-      if (p.t !== undefined) return { ...p, w: measure(p.t, z, italic, bold, font) };
-      const inner = Math.max(measure(p.num, fz, italic, bold, font), measure(p.den, fz, italic, bold, font)) + z * 0.2;
-      return { ...p, inner, w: inner + (p.paren ? pw * 2 : 0) + gap * 2 };
-    });
-    const W = parts.reduce((a, p) => a + p.w, 0);
-    let cx = anchor === 'middle' ? x - W / 2 : anchor === 'end' ? x - W : x;
-    const st = `font-family="${font}" fill="${color}"${italic ? ' font-style="italic"' : ''}${bold ? ' font-weight="bold"' : ''}`;
-    const f2 = (v) => +v.toFixed(2);
-    let h = '';
-    for (const p of parts) {
-      if (p.t !== undefined) {
-        h += `<text x="${f2(cx)}" y="${f2(y)}" font-size="${z}" ${st}>${richSVG(p.t, z, subMode)}</text>`;
-      } else {
-        let lx = cx + gap;
-        // 分子有下標時要抬高一點，免得下標碰到分數線
-        const bar = y - z * 0.3, sw = Math.max(0.8, z * 0.065);
-        const numBase = bar - (/_/.test(p.num) ? fz * 0.48 : fz * 0.22), denBase = bar + fz * 0.9;
-        const top = numBase - fz * 0.85, bot = denBase + fz * (/_/.test(p.den) ? 0.45 : 0.25);
-        if (p.paren) {   // 左括號：一段弧線
-          h += `<path d="M${f2(lx + pw * 0.8)} ${f2(top)}Q${f2(lx)} ${f2((top + bot) / 2)} ${f2(lx + pw * 0.8)} ${f2(bot)}" fill="none" stroke="${color}" stroke-width="${f2(sw)}" stroke-linecap="round"/>`;
-          lx += pw;
-        }
-        const mid = lx + p.inner / 2;
-        h += `<text x="${f2(mid)}" y="${f2(numBase)}" font-size="${f2(fz)}" text-anchor="middle" ${st}>${richSVG(p.num, fz, subMode)}</text>`;
-        h += `<line x1="${f2(lx + z * 0.05)}" y1="${f2(bar)}" x2="${f2(lx + p.inner - z * 0.05)}" y2="${f2(bar)}" stroke="${color}" stroke-width="${f2(sw)}"/>`;
-        h += `<text x="${f2(mid)}" y="${f2(denBase)}" font-size="${f2(fz)}" text-anchor="middle" ${st}>${richSVG(p.den, fz, subMode)}</text>`;
-        if (p.paren) {   // 右括號
-          const rx = lx + p.inner;   // 和左括號同高
-          h += `<path d="M${f2(rx + pw * 0.2)} ${f2(top)}Q${f2(rx + pw)} ${f2((top + bot) / 2)} ${f2(rx + pw * 0.2)} ${f2(bot)}" fill="none" stroke="${color}" stroke-width="${f2(sw)}" stroke-linecap="round"/>`;
-        }
-      }
-      cx += p.w;
+  function box(n, ctx) {
+    const z = ctx.z, sw = Math.max(0.8, ctx.z0 * 0.06);
+    const line = (d) => `<path d="${d}" fill="none" stroke="${ctx.color}" stroke-width="${f2(sw)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (n.t === 'txt') {
+      const sty = ctx.script && ctx.subMode === 'upright' ? false : ctx.script && ctx.subMode === 'italic' ? true : ctx.italic;
+      mctx.font = `${sty ? 'italic ' : ''}${ctx.bold ? 'bold ' : ''}${z}px ${ctx.font}`;
+      const w = mctx.measureText(n.s).width;
+      return {
+        w, asc: z * 0.72, desc: z * 0.22,
+        svg: (x, y) => `<text xml:space="preserve" x="${f2(x)}" y="${f2(y)}" font-family="${ctx.font}" font-size="${f2(z)}" fill="${ctx.color}"${sty ? ' font-style="italic"' : ' font-style="normal"'}${ctx.bold ? ' font-weight="bold"' : ''}>${App.geo.esc(n.s)}</text>`,
+      };
     }
-    return h;
+    if (n.t === 'sc') {        // 上下標（可同時有）
+      const base = layout(n.base, ctx);
+      const sc = { ...ctx, z: Math.max(ctx.z0 * 0.45, z * 0.68), script: true };
+      const sub = n.sub ? layout(n.sub, sc) : null, sup = n.sup ? layout(n.sup, sc) : null;
+      const supUp = Math.max(z * 0.38, base.asc - sc.z * 0.45);
+      const subDn = Math.max(z * 0.28, sup ? z * 0.32 : 0, base.desc - sc.z * 0.1);
+      const sw2 = Math.max(sub ? sub.w : 0, sup ? sup.w : 0);
+      return {
+        w: base.w + sw2 + z * 0.03,
+        asc: Math.max(base.asc, sup ? supUp + sup.asc : 0),
+        desc: Math.max(base.desc, sub ? subDn + sub.desc : 0),
+        svg: (x, y) => base.svg(x, y) + (sup ? sup.svg(x + base.w + z * 0.03, y - supUp) : '') + (sub ? sub.svg(x + base.w + z * 0.01, y + subDn) : ''),
+      };
+    }
+    if (n.t === 'frac') {
+      const inner = { ...ctx, z: Math.max(ctx.z0 * 0.5, z * (z >= ctx.z0 * 0.99 ? 0.8 : 0.85)) };
+      const a = layout(n.a, inner), b = layout(n.b, inner);
+      const axis = z * 0.3, gap = z * 0.1, pad = z * 0.1;
+      const w = Math.max(a.w, b.w) + pad * 2;
+      return {
+        w: w + z * 0.12,
+        asc: axis + gap + a.desc + a.asc,
+        desc: Math.max(0, gap + b.asc + b.desc - axis),
+        svg: (x, y) => {
+          const bar = y - axis, x0 = x + z * 0.06;
+          return a.svg(x0 + (w - a.w) / 2, bar - gap - a.desc)
+            + line(`M${f2(x0 + z * 0.03)} ${f2(bar)}H${f2(x0 + w - z * 0.03)}`)
+            + b.svg(x0 + (w - b.w) / 2, bar + gap + b.asc);
+        },
+      };
+    }
+    if (n.t === 'paren') {     // 依內容高度長的括號
+      const c = layout(n.a, ctx);
+      const asc = Math.max(c.asc, z * 0.75) + z * 0.06, desc = Math.max(c.desc, z * 0.22) + z * 0.06;
+      const h = asc + desc, pw = Math.max(z * 0.26, h * 0.13), sp = z * 0.04;
+      return {
+        w: c.w + pw * 2 + sp * 2,
+        asc, desc,
+        svg: (x, y) => {
+          const t = y - asc, bt = y + desc, m = (t + bt) / 2;
+          return line(`M${f2(x + pw * 0.85)} ${f2(t)}Q${f2(x + pw * 0.05)} ${f2(m)} ${f2(x + pw * 0.85)} ${f2(bt)}`)
+            + c.svg(x + pw + sp, y)
+            + line(`M${f2(x + pw + sp * 2 + c.w + pw * 0.15)} ${f2(t)}Q${f2(x + pw * 2 + sp * 2 + c.w - pw * 0.05)} ${f2(m)} ${f2(x + pw + sp * 2 + c.w + pw * 0.15)} ${f2(bt)}`);
+        },
+      };
+    }
+    if (n.t === 'sqrt') {      // 根號：勾勾＋上面一條線
+      const c = layout(n.a, ctx);
+      const gap = z * 0.12, asc = Math.max(c.asc, z * 0.72) + gap + sw, desc = Math.max(c.desc, z * 0.2) + z * 0.06;
+      const h = asc + desc, r = Math.max(z * 0.5, h * 0.3), pad = z * 0.08;
+      return {
+        w: r + c.w + pad * 2 + z * 0.05,
+        asc, desc,
+        svg: (x, y) => {
+          const T = y - asc + sw / 2, B = y + desc;
+          return line(`M${f2(x + r * 0.05)} ${f2(B - h * 0.38)}L${f2(x + r * 0.25)} ${f2(B - h * 0.46)}L${f2(x + r * 0.55)} ${f2(B)}L${f2(x + r)} ${f2(T)}H${f2(x + r + c.w + pad * 2)}`)
+            + c.svg(x + r + pad, y);
+        },
+      };
+    }
+    return layout([], ctx);
+  }
+
+  /** 一行數學式的大小（給外框用） */
+  function mathMetrics(line, z, italic, bold, font) {
+    const b = layout(parseMath(line), { z, z0: z, italic, bold, font: font || App.doc.font(App.doc.style().font), color: '#000', subMode: '' });
+    return { w: b.w, asc: b.asc, desc: b.desc };
   }
 
   /** 一段文字（可多行）；subStyle：這段文字自己的下標設定（'' 跟隨圖面、'italic'、'upright'） */
   function textSVG(x, y, text, z, color, anchor, italic, bold, font, subStyle) {
     const subMode = subStyle || (App.doc.style().subUpright ? 'upright' : '');
-    let yy = y;
+    let yy = y, prevDesc = 0;
     return String(text).split('\n').map((line, i) => {
-      const hasFrac = /\\p?frac\{/.test(line);
-      if (i) yy += z * (hasFrac ? 1.9 : 1.25);
-      return hasFrac
-        ? fracLineSVG(x, yy, line, z, color, anchor, italic, bold, font, subMode)
-        : `<text x="${x}" y="${+yy.toFixed(2)}" font-family="${font}" font-size="${z}" fill="${color}" text-anchor="${anchor}"${italic ? ' font-style="italic"' : ''}${bold ? ' font-weight="bold"' : ''}>${richSVG(line, z, subMode)}</text>`;
+      const b = isMath(line) ? layout(parseMath(line), { z, z0: z, italic, bold, font, color, subMode }) : null;
+      const asc = b ? Math.max(b.asc, z * 0.85) : z * 0.85;
+      if (i) yy += Math.max(z * 1.25, prevDesc + asc + z * 0.1);
+      prevDesc = b ? Math.max(b.desc, z * 0.3) : z * 0.3;
+      if (!b) return `<text x="${x}" y="${+yy.toFixed(2)}" font-family="${font}" font-size="${z}" fill="${color}" text-anchor="${anchor}"${italic ? ' font-style="italic"' : ''}${bold ? ' font-weight="bold"' : ''}>${richSVG(line, z, subMode)}</text>`;
+      const x0 = anchor === 'middle' ? x - b.w / 2 : anchor === 'end' ? x - b.w : x;
+      return b.svg(x0, yy);
     }).join('');
   }
 
@@ -298,5 +393,5 @@
 
   function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
 
-  App.render = { contentSVG, compSVG, symbolOf, draw, schedule, scheduleView, applyView, SEL };
+  App.render = { mathMetrics, isMath, contentSVG, compSVG, symbolOf, draw, schedule, scheduleView, applyView, SEL };
 })();

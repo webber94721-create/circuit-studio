@@ -19,6 +19,7 @@
     wire: 'M4 19V8h16M4 19h0',
     text: 'M5 5h14M12 5v14M9 19h6',
     rect: 'M4 6h16v12H4z',
+    tri: 'M5 4v16l15-8z',
     line: 'M5 19L19 5M19 5h-6M19 5v6',
     undo: 'M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2',
     redo: 'M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10h2',
@@ -81,6 +82,7 @@
     tool_wire: { label: '導線', key: 'W', run: () => ed().setTool('wire'), on: () => S.tool === 'wire' },
     tool_text: { label: '文字', key: 'T', run: () => ed().setTool('text'), on: () => S.tool === 'text' },
     tool_rect: { label: '方框', key: 'B', run: () => ed().setTool('rect'), on: () => S.tool === 'rect' },
+    tool_tri: { label: '三角形（放大器）', key: 'A', run: () => ed().setTool('tri'), on: () => S.tool === 'tri' },
     tool_line: { label: '線條／箭頭', key: 'L', run: () => ed().setTool('line'), on: () => S.tool === 'line' },
 
     zoomIn: { label: '放大', key: '+', keys: ['='], run: () => ed().zoomBy(1.25) },
@@ -115,7 +117,7 @@
   const MENUS = [
     { name: '檔案', items: ['newProject', 'open', 'save', 'saveAs', '-', 'exportImg', 'copyImg', 'netlist'] },
     { name: '編輯', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'dup', 'del', '-', 'selectAll', '-', 'rotate', 'rotateCCW', 'flipH', 'flipV'] },
-    { name: '插入', items: ['tool_wire', 'tool_text', 'tool_rect', 'tool_line'] },
+    { name: '插入', items: ['tool_wire', 'tool_text', 'tool_rect', 'tool_tri', 'tool_line'] },
     { name: '檢視', items: ['tool_pan', '-', 'zoomIn', 'zoomOut', 'zoom100', 'fit', 'zoomSel', '-', 'toggleMinimap', 'preset_textbook', 'preset_razavi', 'preset_ieee', '-', 'toggleGrid', 'toggleSnap', '-', 'toggleLib', 'toggleInspector'] },
     { name: '分頁', items: ['newSheet', 'renameSheet', 'deleteSheet'] },
     { name: '說明', items: ['shortcuts', 'about'] },
@@ -220,7 +222,7 @@
     const btn = (act, ic, label, cls = '') => `<button class="tb ${cls}" data-act="${act}" title="${ACTIONS[act].label}${ACTIONS[act].key ? '（' + ACTIONS[act].key + '）' : ''}">${icon(ic)}<span>${label}</span></button>`;
     $('#toolbar').innerHTML =
       `<button class="tb narrow-only" data-act="toggleLib" title="元件庫">${icon('lib')}<span>元件庫</span></button>` +
-      `<div class="tg">${btn('tool_select', 'select', '選取')}${btn('tool_pan', 'hand', '平移')}${btn('tool_wire', 'wire', '導線')}${btn('tool_text', 'text', '文字')}${btn('tool_rect', 'rect', '方框')}${btn('tool_line', 'line', '箭頭')}</div>` +
+      `<div class="tg">${btn('tool_select', 'select', '選取')}${btn('tool_pan', 'hand', '平移')}${btn('tool_wire', 'wire', '導線')}${btn('tool_text', 'text', '文字')}${btn('tool_rect', 'rect', '方框')}${btn('tool_tri', 'tri', '三角形')}${btn('tool_line', 'line', '箭頭')}</div>` +
       `<div class="tg">${btn('undo', 'undo', '復原')}${btn('redo', 'redo', '重做')}</div>` +
       `<div class="tg">${btn('rotate', 'rotate', '旋轉')}${btn('flipH', 'flip', '翻轉')}${btn('del', 'del', '刪除')}</div>` +
       `<div class="tg">${btn('zoomOut', 'zout', '縮小')}${btn('zoomIn', 'zin', '放大')}${btn('fit', 'fit', '全部')}</div>` +
@@ -389,11 +391,16 @@
         <div class="btns">${act('dup', '再製')}${act('del', '刪除', 'danger')}</div>`;
     }
     if (o.type === 'rect') {
-      return `<h3>方框</h3>
+      const tri = o.shape === 'tri';
+      return `<h3>${tri ? '三角形' : '方框'}</h3>
+        ${row('形狀', sel('shape', o.shape || 'rect', [['rect', '方框'], ['tri', '三角形']]))}
         ${row('寬', num('w', o.w, 4, 5000))}${row('高', num('h', o.h, 4, 5000))}
+        ${tri ? `${row('尖端朝向', sel('dir', o.dir || 'right', [['right', '右'], ['left', '左'], ['up', '上'], ['down', '下']]))}
+        ${row('正負號', sel('signs', o.signs || '', [['pn', '上正下負'], ['np', '上負下正'], ['', '不顯示']]))}
+        ${o.signs ? `<label class="row"><span>正負號間距</span><span class="rng"><input type="range" data-p="spread" data-t="num" data-live min="0.1" max="0.9" step="0.05" value="${o.spread || 0.4}"><output>${Math.round((o.spread || 0.4) * 100)}%</output></span></label>` : ''}` : ''}
         ${row('線寬', num('width', o.width, 0.3, 10, 0.1))}
         <div class="checks">${chk('dash', o.dash, '虛線')}</div>
-        ${row('填色', sel('fill', o.fill, [['', '無'], ['#eef3ff', '淡藍'], ['#f1f2f4', '淡灰'], ['#e7f6ec', '淡綠'], ['#fdecec', '淡紅'], ['#fff7e0', '淡黃']]))}
+        ${row('填色', sel('fill', o.fill, [['', '無'], ['#eef3ff', '淡藍'], ['#f1f2f4', '淡灰'], ['#d4d4d4', '灰'], ['#e7f6ec', '淡綠'], ['#fdecec', '淡紅'], ['#fff7e0', '淡黃']]))}
         <div class="field"><span>框線顏色</span>${swatches(o.color)}</div>
         <div class="btns">${act('dup', '再製')}${act('del', '刪除', 'danger')}</div>`;
     }
@@ -597,6 +604,7 @@
     wire: '點端點開始連線 · 點空白處轉彎 · 點到端點或雙擊結束 · Esc 取消',
     text: '點畫布放置文字',
     rect: '在畫布上拖曳畫出方框',
+    tri: '在畫布上拖曳畫出三角形（可調大小、正負號）',
     line: '在畫布上拖曳畫出線條或箭頭',
     place: '點畫布放置 · R 旋轉 · X 翻轉 · Shift 連續放置 · Esc 取消',
   };

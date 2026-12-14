@@ -173,13 +173,16 @@
     App.ui.focusField('text', true);
   }
   function makeRect(m, p0) {
+    const tri = S.tool === 'tri';
     doc.pushUndo();
     let r;
     if (m && Math.abs(m.x2 - m.x1) >= 10 && Math.abs(m.y2 - m.y1) >= 10) {
       const x1 = sn(Math.min(m.x1, m.x2)), y1 = sn(Math.min(m.y1, m.y2));
       r = { x: x1, y: y1, w: Math.max(10, sn(Math.max(m.x1, m.x2)) - x1), h: Math.max(10, sn(Math.max(m.y1, m.y2)) - y1) };
-    } else r = { x: sn(p0.x), y: sn(p0.y), w: 120, h: 80 };
-    const o = { id: doc.uid(), type: 'rect', ...r, color: '#111111', width: 1.2, dash: true, fill: '' };
+    } else r = tri ? { x: sn(p0.x), y: sn(p0.y), w: 100, h: 100 } : { x: sn(p0.x), y: sn(p0.y), w: 120, h: 80 };
+    const o = tri
+      ? { id: doc.uid(), type: 'rect', ...r, color: '#111111', width: 1.6, dash: false, fill: '', shape: 'tri', dir: 'right', signs: 'pn', spread: 0.4 }
+      : { id: doc.uid(), type: 'rect', ...r, color: '#111111', width: 1.2, dash: true, fill: '', shape: 'rect' };
     doc.sheet().items.push(o);
     S.sel = new Set([o.id]);
     S.tool = 'select'; svg.dataset.tool = 'select';
@@ -469,7 +472,7 @@
       case 'wire': act.tg = target(w); act.kind = ed.drawing ? 'wtap' : touch && act.tg.t === 'grid' ? 'wpan' : 'wstart'; break;
       case 'place': act.kind = 'place'; if (ed.ghost) { ed.ghost.x = gs(w.x); ed.ghost.y = gs(w.y); draw(); } break;
       case 'text': act.kind = 'tplace'; break;
-      case 'rect': act.kind = 'rdraw'; break;
+      case 'rect': case 'tri': act.kind = 'rdraw'; break;
       case 'line': act.kind = 'ldraw'; break;
     }
   }

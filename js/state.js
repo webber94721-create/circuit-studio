@@ -12,7 +12,9 @@
  * items 裡的物件依 type 分四種：
  *   comp 元件 {id,type:'comp',kind,x,y,rot,flip,color,labelColor 字的顏色（空白＝跟元件相同）,labelFont 字的字型（空白＝跟隨圖面）,subStyle 下標 ''跟隨圖面|'italic'|'upright',name,value,showName,showValue,nameOff,valueOff}
  *   text 文字 {id,type:'text',x,y,text,size,bold,italic,color,anchor,font 字型（空白＝跟隨圖面）}
- *   rect 方框 {id,type:'rect',x,y,w,h,color,width,dash,fill}
+ *   rect 方框 {id,type:'rect',x,y,w,h,color,width,dash,fill,shape,dir,signs,spread}
+ *        shape 'rect' 方框／'tri' 三角形；dir 三角形尖端朝向 right/left/up/down；
+ *        signs '' 不顯示／'pn' 上正下負／'np' 上負下正；spread 兩個正負號的距離（佔底邊比例）
  *   line 線條 {id,type:'line',pts:[a,b],color,width,dash,arrow:'none'|'end'|'both',head 箭頭大小倍數}
  * wires 導線 {id,pts:[{x,y},...],color,w 線寬(0=跟隨圖面),dash 虛線}
  * ===================================================================== */
@@ -184,7 +186,9 @@
             font: FONTS[o.font] ? o.font : '', subStyle: ['italic', 'upright'].includes(o.subStyle) ? o.subStyle : '' });
           else if (o.type === 'rect') items.push({
             id: o.id, type: 'rect', x: N(o.x), y: N(o.y), w: Math.max(4, N(o.w, 100)), h: Math.max(4, N(o.h, 60)),
-            color: okC(o.color), width: App.geo.clamp(N(o.width, 1.6), 0.3, 10), dash: !!o.dash, fill: o.fill ? okC(o.fill, '#eef3ff') : '' });
+            color: okC(o.color), width: App.geo.clamp(N(o.width, 1.6), 0.3, 10), dash: !!o.dash, fill: o.fill ? okC(o.fill, '#eef3ff') : '',
+            shape: o.shape === 'tri' ? 'tri' : 'rect', dir: ['right', 'left', 'up', 'down'].includes(o.dir) ? o.dir : 'right',
+            signs: ['pn', 'np'].includes(o.signs) ? o.signs : '', spread: App.geo.clamp(N(o.spread, 0.4) || 0.4, 0.1, 0.9) });
           else if (o.type === 'line' && Array.isArray(o.pts) && o.pts.length === 2) items.push({
             id: o.id, type: 'line', pts: o.pts.map(pt), color: okC(o.color), width: App.geo.clamp(N(o.width, 1.6), 0.3, 10),
             dash: !!o.dash, arrow: ['none', 'end', 'both'].includes(o.arrow) ? o.arrow : 'none', head: App.geo.clamp(N(o.head, 1) || 1, 0.2, 5) });

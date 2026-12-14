@@ -194,6 +194,40 @@
     return layout([], ctx);
   }
 
+  /* ---------- 可調大小的三角形（放大器） ---------- */
+  /** u：沿著底邊（0~1，上→下或左→右）；v：從底邊往尖端（0~1） */
+  function triMap(o) {
+    const { x, y, w, h } = o;
+    return {
+      right: (u, v) => [x + v * w, y + u * h], left: (u, v) => [x + w - v * w, y + u * h],
+      down: (u, v) => [x + u * w, y + v * h], up: (u, v) => [x + u * w, y + h - v * h],
+    }[o.dir || 'right'];
+  }
+  function triPoints(o) {
+    const m = triMap(o);
+    return [m(0, 0), m(1, 0), m(0.5, 1)].map((p) => p.map((v) => +v.toFixed(2)).join(',')).join(' ');
+  }
+  function triSVG(o, da) {
+    let h = `<polygon points="${triPoints(o)}" fill="${o.fill || 'none'}" stroke="${o.color}" stroke-width="${o.width}" stroke-linejoin="miter"${da}/>`;
+    if (o.signs) {
+      const m = triMap(o), horiz = o.dir === 'right' || o.dir === 'left';
+      const base = horiz ? o.h : o.w, depth = horiz ? o.w : o.h;
+      const s = App.geo.clamp(base * 0.045, 4, 9);            // 正負號半長
+      const off = (s * 1.8 + o.width) / depth;                 // 離底邊多遠
+      const sw = Math.max(1.2, Math.min(o.width, 2));
+      const sp = o.spread || 0.4, u1 = 0.5 - sp / 2, u2 = 0.5 + sp / 2;
+      const [top, bot] = o.signs === 'pn' ? ['+', '-'] : ['-', '+'];
+      const mark = (u, c) => {
+        const [cx, cy] = m(u, off);
+        let d = `M${+(cx - s).toFixed(2)} ${+cy.toFixed(2)}H${+(cx + s).toFixed(2)}`;
+        if (c === '+') d += `M${+cx.toFixed(2)} ${+(cy - s).toFixed(2)}V${+(cy + s).toFixed(2)}`;
+        return `<path d="${d}" fill="none" stroke="${o.color}" stroke-width="${sw}"/>`;
+      };
+      h += mark(u1, top) + mark(u2, bot);
+    }
+    return h;
+  }
+
   /** 一行數學式的大小（給外框用） */
   function mathMetrics(line, z, italic, bold, font) {
     const b = layout(parseMath(line), { z, z0: z, italic, bold, font: font || App.doc.font(App.doc.style().font), color: '#000', subMode: '' });
@@ -228,8 +262,11 @@
     const routed = sheet.wires.map((w) => [w, route(w.pts, idx)]);
     let h = '';
     // 1. 方框（放最底層）
-    for (const o of sheet.items) if (o.type === 'rect' && has(o))
-      h += `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="${o.fill || 'none'}" stroke="${o.color}" stroke-width="${o.width}"${o.dash ? ` stroke-dasharray="${o.width * 3.5} ${o.width * 2.5}"` : ''}/>`;
+    for (const o of sheet.items) if (o.type === 'rect' && has(o)) {
+      const da = o.dash ? ` stroke-dasharray="${o.width * 3.5} ${o.width * 2.5}"` : '';
+      if (o.shape === 'tri') h += triSVG(o, da);
+      else h += `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="${o.fill || 'none'}" stroke="${o.color}" stroke-width="${o.width}"${da}/>`;
+    }
     // 2. 導線
     for (const [w, r] of routed) if (has(w)) {
       const ww = w.w || lw;
@@ -332,7 +369,9 @@
     const items = [...sh.items].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
     for (const it of items) {
       const b = itemBox(it), bw = b.x2 - b.x1, bh = b.y2 - b.y1, sel = S.sel.has(it.id), id = esc(it.id);
-      if (it.type === 'rect') {
+      if (it.type === 'rect' && it.shape === 'tri') {
+        o += `<polygon data-k="item" data-id="${id}" points="${triPoints(it)}" fill="${it.fill ? 'transparent' : 'none'}" stroke="transparent" stroke-width="${14 * k}"${it.fill ? '' : ' pointer-events="stroke"'}/>`;
+      } else if (it.type === 'rect') {
         o += it.fill
           ? `<rect data-k="item" data-id="${id}" x="${b.x1}" y="${b.y1}" width="${bw}" height="${bh}" fill="transparent" stroke="transparent" stroke-width="${14 * k}"/>`
           : `<rect data-k="item" data-id="${id}" x="${b.x1}" y="${b.y1}" width="${bw}" height="${bh}" fill="none" stroke="transparent" stroke-width="${14 * k}" pointer-events="stroke"/>`;

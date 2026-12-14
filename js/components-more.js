@@ -404,6 +404,26 @@
     (svg) => svg.replace(/M-50 /g, 'M-40 ').replace(/H60(?![\d.])/g, 'H50'),
     (b) => [b[0] === -50 ? -40 : b[0], b[1], b[2] === 60 ? 50 : b[2], b[3]]);
 
+  /* 上正下負的運算放大器、大一點的放大器；放在原本那個的後面 */
+  {
+    const pnSvg = (s) => s.replace('M-21 16V24', 'M-21 -24V-16').replace('M-22 17V23', 'M-22 -23V-17');
+    const pn = (k, name) => {
+      const o = C[k];
+      return { ...o, name, pins: o.pins.map((p) => (p.n === '-' ? { ...p, n: '+' } : p.n === '+' ? { ...p, n: '-' } : { ...p })),
+        svg: pnSvg(o.svg), styles: o.styles && { razavi: pnSvg(o.styles.razavi) }, spice: o.spice && { ...o.spice } };
+    };
+    const add = {
+      opamp: ['opamp_pn', pn('opamp', '運算放大器（上正下負）')],
+      opamp_fd: ['opamp_fd_pn', pn('opamp_fd', '全差動放大器（上正下負）')],
+      amp: ['amp_big', { cat: 'analog', name: '放大器（大）', prefix: 'A', pins: [pin('IN', -50, 0), pin('OUT', 50, 0)], bb: [-50, -30, 50, 30],
+        svg: '<path d="M-30 -30V30L30 0ZM-50 0H-30M30 0H50"/>', styles: { razavi: '<path d="M-28 -28V28L28 0ZM-50 0H-28M28 0H50"/>' } }],
+    };
+    // 重新排順序：新元件插在原本元件的後面（元件庫照這個順序顯示）
+    const all = Object.entries(C);
+    for (const [k] of all) delete C[k];
+    for (const [k, v] of all) { C[k] = v; if (add[k]) C[add[k][0]] = add[k][1]; }
+  }
+
   /* 數值的單位：數值只填數字（例如 10k、2.2u）時，圖上會自動補上這個單位 */
   const UNITS = {
     res: 'Ω', res_box: 'Ω', var_res: 'Ω', pot: 'Ω', ldr: 'Ω', z: 'Ω',
